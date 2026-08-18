@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Neon Reversi</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Nunito:wght@600;700;800&display=swap');
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{
+  background:radial-gradient(circle at 50% 20%,#172653 0%,#080b19 42%,#02030a 100%);
+  color:white;font-family:'Nunito',sans-serif;display:flex;justify-content:center;align-items:center;
+}
+body.custom-bg{background-size:cover;background-position:center;background-repeat:no-repeat}
+.game{
+  width:100%;height:100%;display:flex;flex-direction:column;align-items:center;
+  padding:clamp(5px,1vh,12px) 10px;position:relative;overflow:hidden;
+}
+.title{
+  font-family:'Orbitron',sans-serif;font-size:clamp(22px,4.2vh,44px);line-height:1;font-weight:900;
+  letter-spacing:clamp(3px,.5vw,7px);margin:clamp(2px,.5vh,8px) 0 2px;text-align:center;
+  text-shadow:0 0 8px #00eaff,0 0 20px #00eaff,0 0 40px #ff27d9;
+}
+.subtitle{font-family:'Orbitron',sans-serif;font-size:clamp(14px,2.6vh,24px);letter-spacing:3px;opacity:.7;margin-bottom:clamp(10px,1.5vh,18px)}
+.top-controls{position:absolute;top:clamp(6px,1.2vh,14px);right:clamp(6px,1vw,15px);display:flex;gap:6px;z-index:50}
+.small-button{
+  border:1px solid rgba(0,234,255,.35);background:rgba(5,15,35,.85);color:#dffcff;border-radius:8px;
+  padding:6px 9px;font-family:'Orbitron',sans-serif;font-size:8px;letter-spacing:1px;cursor:pointer;backdrop-filter:blur(8px);transition:.2s
+}
+.top-controls .small-button:first-child{font-size:16px}.small-button:hover{background:rgba(0,234,255,.15);box-shadow:0 0 12px rgba(0,234,255,.5)}
+.scoreboard{width:min(680px,90vw);display:flex;justify-content:space-between;gap:10px;margin-bottom:clamp(4px,.8vh,10px)}
+.player{
+  flex:1;padding:clamp(4px,.7vh,8px) 12px;border:1px solid rgba(255,255,255,.16);border-radius:13px;
+  background:rgba(255,255,255,.045);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:space-between;transition:.3s
+}
+.player.active{transform:translateY(-2px)}
+.player.blue.active{box-shadow:0 0 15px #00eaff,inset 0 0 15px rgba(0,234,255,.12)}
+.player.pink.active{box-shadow:0 0 15px #ff27d9,inset 0 0 15px rgba(255,39,217,.12)}
+.player-name{font-family:'Orbitron',sans-serif;font-size:clamp(7px,1.3vh,12px);letter-spacing:1px}
+.score{font-family:'Orbitron',sans-serif;font-size:clamp(16px,3vh,28px);font-weight:900}
+.blue .score,.blue .player-name{color:#00eaff;text-shadow:0 0 10px #00eaff}
+.pink .score,.pink .player-name{color:#ff27d9;text-shadow:0 0 10px #ff27d9}
+
+/* BOARD */
+.board-wrapper{
+  position:relative;padding:clamp(4px,.7vh,10px);border-radius:18px;
+  background:linear-gradient(135deg,rgba(0,234,255,.25),rgba(255,39,217,.2));
+  box-shadow:0 0 20px rgba(0,234,255,.25),0 0 50px rgba(255,39,217,.12),inset 0 0 25px rgba(0,0,0,.7);
+  flex-shrink:0;margin-top:clamp(10px,2vh,22px);
+  width:var(--board-size, min(78vw, calc(100vh - 220px), 680px));
+  height:var(--board-size, min(78vw, calc(100vh - 220px), 680px));
+  min-width:260px;min-height:260px;max-width:min(92vw,760px);max-height:calc(100vh - 155px);
+}
+.board{
+  width:100%;height:100%;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);
+  gap:3px;padding:5px;border-radius:13px;background:radial-gradient(circle at 50% 30%,#123f43,#061b21 75%);
+  box-shadow:inset 0 0 25px rgba(0,0,0,.9),inset 0 0 8px #00eaff;
+}
+.resize-handle{
+  position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;z-index:30;cursor:nwse-resize;
+}
+.resize-handle:before{
+  content:"";position:absolute;right:3px;bottom:3px;width:12px;height:12px;
+  border-right:3px solid rgba(255,255,255,.8);border-bottom:3px solid rgba(255,255,255,.8);
+  filter:drop-shadow(0 0 5px #00eaff);border-radius:1px;
+}
+.resize-handle:after{
+  content:"";position:absolute;right:4px;bottom:9px;width:6px;height:2px;background:#00eaff;
+  box-shadow:0 5px 0 #ff27d9;opacity:.8;transform:rotate(-45deg)
+}
+.cell{
+  position:relative;border-radius:6px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(0,0,0,.18));
+  border:1px solid rgba(0,234,255,.12);display:flex;justify-content:center;align-items:center;cursor:default;transition:background .2s,transform .2s
+}
+.cell.valid{cursor:pointer}
+.cell.valid:hover{background:rgba(0,234,255,.13);transform:scale(.96)}
+.cell.valid::after{
+  content:"";position:absolute;width:21%;height:21%;border-radius:50%;background:rgba(255,255,255,.25);
+  box-shadow:0 0 7px #fff,0 0 16px #00eaff;animation:pulse 1.1s infinite alternate
+}
+@keyframes pulse{from{transform:scale(.6);opacity:.4}to{transform:scale(1);opacity:.9}}
+.cell.bonus{
+  background:radial-gradient(circle,rgba(255,214,0,.25),rgba(255,120,0,.05) 60%,transparent 70%);
+  border:1px solid rgba(255,210,0,.55);box-shadow:inset 0 0 10px rgba(255,180,0,.2)
+}
+.cell.bonus::before{
+  content:"✦";position:absolute;top:2px;right:3px;color:#ffe66d;font-size:clamp(7px,1.5vh,12px);
+  text-shadow:0 0 7px #ffd000,0 0 14px #ff8500;animation:starPulse 1s infinite alternate;z-index:1
+}
+@keyframes starPulse{from{opacity:.5;transform:scale(.8)}to{opacity:1;transform:scale(1.2)}}
+.piece{
+  width:76%;height:76%;border-radius:50%;position:relative;overflow:hidden;transform-style:preserve-3d;transition:.25s;z-index:3
+}
+.piece::before{
+  content:"";position:absolute;top:8%;left:13%;width:30%;height:18%;border-radius:50%;background:rgba(255,255,255,.75);
+  filter:blur(3px);z-index:4;pointer-events:none
+}
+.piece.blue{background:radial-gradient(circle at 35% 30%,#d5fdff,#00d9ff 35%,#006bff 75%,#001b4f);box-shadow:0 0 8px #00eaff,0 0 20px #00eaff,0 0 40px rgba(0,234,255,.6),inset -7px -8px 12px rgba(0,0,60,.8)}
+.piece.pink{background:radial-gradient(circle at 35% 30%,#ffd2fa,#ff27d9 38%,#8c00ff 75%,#35005d);box-shadow:0 0 8px #ff27d9,0 0 20px #ff27d9,0 0 40px rgba(255,39,217,.6),inset -7px -8px 12px rgba(60,0,60,.8)}
+.piece.custom{background-size:cover;background-position:center;background-repeat:no-repeat;border:2px solid rgba(255,255,255,.5)}
+.piece.custom.blue{box-shadow:0 0 8px #00eaff,0 0 20px #00eaff,0 0 40px rgba(0,234,255,.65)}
+.piece.custom.pink{box-shadow:0 0 8px #ff27d9,0 0 20px #ff27d9,0 0 40px rgba(255,39,217,.65)}
+.piece.winner-gold{
+  border:3px solid #ffe66d;
+  box-shadow:0 0 5px rgba(255,255,255,.7),0 0 12px rgba(255,208,0,.55),0 0 25px rgba(255,157,0,.32),0 0 40px rgba(255,215,0,.28),inset 0 0 8px rgba(255,255,180,.35)!important;
+  animation:goldWinner 1s ease-in-out infinite alternate
+}
+@keyframes goldWinner{from{filter:brightness(1.02) saturate(1.02)}to{filter:brightness(1.18) saturate(.95);transform:scale(1.025)}}
+.flip{animation:flipPiece .65s ease-in-out}
+@keyframes flipPiece{0%{transform:rotateY(0deg) scale(1)}45%{transform:rotateY(90deg) scale(1.18)}70%{transform:rotateY(135deg) scale(1.1)}100%{transform:rotateY(180deg) scale(1)}}
+.particle{position:fixed;width:5px;height:5px;border-radius:50%;pointer-events:none;z-index:500;animation:particleFly .65s ease-out forwards}
+@keyframes particleFly{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(0);opacity:0}}
+.turn{font-family:'Orbitron',sans-serif;font-size:clamp(8px,1.5vh,13px);letter-spacing:1.5px;margin-top:clamp(3px,.6vh,8px);min-height:18px;text-align:center}
+.turn.blue{color:#00eaff;text-shadow:0 0 12px #00eaff}.turn.pink{color:#ff27d9;text-shadow:0 0 12px #ff27d9}
+
+/* FINAL SCORE PANEL */
+.final-panel{
+  position:fixed;left:50%;top:clamp(7px,1.5vh,18px);transform:translateX(-50%) translateY(-15px);
+  z-index:2100;width:min(680px,90vw);padding:12px 22px;border-radius:16px;
+  background:linear-gradient(145deg,rgba(14,25,52,.98),rgba(4,7,18,.98));
+  border:1px solid #ffd000;box-shadow:0 0 18px #ffd000,0 0 55px rgba(255,39,217,.35);
+  text-align:center;opacity:0;pointer-events:none;transition:.4s;
+}
+.final-panel.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.final-title{font-family:'Orbitron';font-size:clamp(14px,2.4vh,24px);font-weight:900;letter-spacing:2px;color:#ffe66d;text-shadow:0 0 12px #ffd000;margin-bottom:5px}
+.final-score-text{font-family:'Orbitron';font-size:clamp(11px,1.8vh,16px);letter-spacing:1px}
+.final-sub{font-size:10px;opacity:.7;margin-top:3px}
+
+/* HINT */
+.hint-button{
+  position:fixed;right:clamp(8px,1.5vw,20px);bottom:clamp(10px,2vh,20px);z-index:100;width:clamp(38px,6vh,54px);height:clamp(38px,6vh,54px);
+  border-radius:50%;border:1px solid rgba(255,220,70,.8);background:radial-gradient(circle,rgba(255,215,0,.22),rgba(20,20,20,.85));
+  color:#ffe66d;font-size:clamp(18px,3vh,28px);cursor:pointer;box-shadow:0 0 10px rgba(255,215,0,.5),0 0 25px rgba(255,140,0,.25);
+  display:none;align-items:center;justify-content:center;transition:.2s
+}
+.hint-button.show{display:flex}.hint-button:hover{transform:scale(1.08);box-shadow:0 0 18px #ffd000,0 0 35px rgba(255,140,0,.5)}
+.hint-active{animation:hintPulse .8s infinite alternate}
+@keyframes hintPulse{from{box-shadow:0 0 10px #ffd000}to{box-shadow:0 0 35px #ffd000,0 0 60px #ff8c00}}
+
+/* MODALS */
+.modal,.setup-modal,.mode-modal,.game-over{
+  position:fixed;inset:0;background:rgba(0,0,0,.78);backdrop-filter:blur(10px);display:none;justify-content:center;align-items:center;z-index:1000
+}
+.modal{background:rgba(0,0,0,.42);backdrop-filter:blur(5px)}
+.modal.show,.setup-modal.show,.game-over.show{display:flex}
+.question-box{position:relative;width:min(560px,90vw);max-height:90vh;overflow-y:auto;padding:clamp(18px,4vw,32px);border-radius:25px;background:linear-gradient(145deg,rgba(20,30,60,.98),rgba(5,8,20,.98));border:1px solid rgba(0,234,255,.5);box-shadow:0 0 25px #00eaff,0 0 70px rgba(255,39,217,.3);text-align:center}
+.question-close{display:none;position:absolute;top:10px;right:12px;width:34px;height:34px;border:1px solid rgba(255,255,255,.28);border-radius:50%;background:rgba(255,255,255,.06);color:white;font-family:Arial,sans-serif;font-size:25px;line-height:30px;cursor:pointer;z-index:5;transition:.2s}.question-close:hover{background:rgba(255,255,255,.14);transform:scale(1.05)}
+.question-close.show{display:block}
+.question-title{font-family:'Orbitron';color:#00eaff;letter-spacing:2px;font-size:12px;margin-bottom:18px}
+.question{font-size:clamp(17px,3vw,23px);font-weight:800;margin-bottom:18px}.answers{display:grid;gap:9px}
+.answer{border:1px solid rgba(0,234,255,.4);border-radius:12px;background:rgba(0,234,255,.06);color:white;padding:12px;font-family:'Nunito';font-size:16px;font-weight:800;cursor:pointer;transition:.2s}
+.answer:hover{transform:translateY(-2px);background:rgba(0,234,255,.18);box-shadow:0 0 15px rgba(0,234,255,.5)}
+.answer.correct{background:rgba(0,255,150,.25);border-color:#00ff99;box-shadow:0 0 20px #00ff99}.answer.wrong{background:rgba(255,30,70,.25);border-color:#ff304f;box-shadow:0 0 20px #ff304f}
+.text-answer{width:100%;padding:13px;border-radius:12px;border:1px solid rgba(0,234,255,.4);background:rgba(0,234,255,.06);color:white;font-size:17px;font-family:'Nunito';outline:none;text-align:center}
+.check-input{margin-top:10px;width:100%;padding:11px;border:0;border-radius:10px;background:linear-gradient(90deg,#00bde0,#9a00ff);color:white;font-family:'Orbitron';font-weight:900;cursor:pointer}
+.result{min-height:22px;margin-top:12px;font-weight:900}.correct-text{color:#00ff99;text-shadow:0 0 10px #00ff99}.wrong-text{color:#ff4965;text-shadow:0 0 10px #ff4965}
+
+.game-over{z-index:2000;background:transparent;backdrop-filter:none;align-items:flex-start;padding-top:95px;pointer-events:none}
+.winner-box{pointer-events:auto;text-align:center;padding:clamp(18px,3vw,28px);border-radius:20px;background:rgba(10,15,35,.96);border:1px solid #ffd000;box-shadow:0 0 12px rgba(255,208,0,.5),0 0 35px rgba(255,39,217,.25);min-width:min(390px,86vw)}
+.winner{font-family:'Orbitron';font-size:clamp(24px,4vw,44px);margin-bottom:10px;color:#ffe66d;text-shadow:0 0 8px rgba(255,208,0,.65)}.final-score{font-family:'Orbitron';font-size:18px;margin-bottom:18px}
+.restart{border:0;border-radius:12px;padding:11px 25px;background:linear-gradient(90deg,#00eaff,#ff27d9);color:white;font-family:'Orbitron';font-weight:900;letter-spacing:2px;cursor:pointer}
+
+/* MODE / DIFFICULTY */
+.mode-modal{z-index:2500;background:rgba(0,0,0,.85);backdrop-filter:blur(15px);display:flex}
+.mode-box{width:min(500px,90vw);padding:35px;text-align:center;border-radius:25px;background:linear-gradient(145deg,#101b38,#050812);border:1px solid #00eaff;box-shadow:0 0 35px rgba(0,234,255,.5)}
+.mode-title{font-family:'Orbitron';font-size:clamp(22px,5vw,35px);color:#00eaff;text-shadow:0 0 15px #00eaff;margin-bottom:25px}
+.mode-buttons{display:grid;gap:12px}.mode-button{padding:15px;border-radius:12px;border:1px solid rgba(0,234,255,.4);background:rgba(0,234,255,.06);color:white;font-family:'Orbitron';font-size:22px;letter-spacing:1px;cursor:pointer;transition:.2s}
+.mode-button:hover{background:rgba(0,234,255,.17);box-shadow:0 0 20px rgba(0,234,255,.5);transform:translateY(-2px)}
+.difficulty-buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.difficulty-button{padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.04);color:white;font-family:'Orbitron';font-size:18px;cursor:pointer}
+.difficulty-button:hover{border-color:#ff27d9;box-shadow:0 0 15px rgba(255,39,217,.4)}
+
+/* SETUP */
+.setup-modal{z-index:3000;background:rgba(0,0,0,.88);backdrop-filter:blur(12px);padding:15px}
+.setup-box{width:min(1000px,95vw);max-height:94vh;overflow-y:auto;background:linear-gradient(145deg,#111b36,#050813);border:1px solid #00eaff;border-radius:22px;padding:clamp(18px,4vw,30px);box-shadow:0 0 30px rgba(0,234,255,.5)}
+.setup-title{font-family:'Orbitron';color:#00eaff;text-align:center;font-size:clamp(16px,3vw,24px);letter-spacing:2px;margin-bottom:5px}.setup-help{text-align:center;opacity:.7;font-size:12px;margin-bottom:20px}
+.setup-grid{display:grid;gap:10px}.question-editor{display:grid;grid-template-columns:34px 1.6fr 1fr 1fr 1fr 70px 65px;gap:7px;align-items:center}
+.q-number{font-family:'Orbitron';color:#ffe66d;text-align:center;font-size:11px;text-shadow:0 0 8px #ffd000}
+.question-editor input{width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(0,234,255,.25);border-radius:8px;padding:9px;color:white;font-family:'Nunito';outline:none}
+.question-editor input:focus{border-color:#00eaff;box-shadow:0 0 8px rgba(0,234,255,.3)}
+.delete-question{border:1px solid rgba(255,50,80,.4);background:rgba(255,50,80,.1);color:#ff6278;border-radius:8px;padding:8px;cursor:pointer}
+.setup-buttons{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:18px}.setup-button{border:1px solid #00eaff;background:rgba(0,234,255,.08);color:white;border-radius:10px;padding:10px 15px;font-family:'Orbitron';font-size:9px;letter-spacing:1px;cursor:pointer}.setup-button.primary{background:linear-gradient(90deg,#00bde0,#9a00ff);border:none}
+
+/* TITLE / BACKGROUND SETUP */
+.game-title-setup,.background-setup,.teams-setup{margin-top:22px;padding-top:20px;border-top:1px solid rgba(255,255,255,.12)}
+.setup-section-title{font-family:'Orbitron';color:#ff27d9;text-align:center;font-size:12px;letter-spacing:2px;margin-bottom:12px}
+.title-input{display:grid;grid-template-columns:1fr 1fr;gap:10px}.title-input input,.bg-file-name{
+  width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(0,234,255,.25);border-radius:8px;padding:11px;color:white;font-family:'Nunito';outline:none
+}
+.background-row{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}.bg-preview{width:120px;height:70px;border-radius:10px;background-size:cover;background-position:center;border:1px solid rgba(0,234,255,.3);box-shadow:0 0 12px rgba(0,234,255,.25)}
+.bg-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:center}
+.setup-copyright{margin-top:22px;padding-top:12px;border-top:1px solid rgba(255,255,255,.07);text-align:center;font-family:'Nunito',sans-serif;font-size:20px;letter-spacing:1px;color:rgba(210,240,255,.42);font-style:italic;text-shadow:0 0 8px rgba(0,234,255,.12)}
+.iframe-copy-status{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(20px);z-index:5000;opacity:0;pointer-events:none;padding:9px 14px;border-radius:10px;background:rgba(5,12,28,.96);border:1px solid rgba(0,234,255,.5);box-shadow:0 0 18px rgba(0,234,255,.35);font-family:'Orbitron';font-size:9px;letter-spacing:1px;color:#dffcff;transition:.25s}
+.iframe-copy-status.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.image-setup{margin-top:22px;padding-top:20px;border-top:1px solid rgba(255,255,255,.12)}.image-title{font-family:'Orbitron';color:#ff27d9;text-align:center;font-size:12px;letter-spacing:2px;margin-bottom:15px}
+.image-players{display:grid;grid-template-columns:1fr 1fr;gap:15px}.image-player{padding:15px;border:1px solid rgba(255,255,255,.15);border-radius:15px;background:rgba(255,255,255,.04);text-align:center}
+.preview{width:80px;height:80px;border-radius:50%;margin:0 auto 10px;background:radial-gradient(circle at 35% 30%,#d5fdff,#00d9ff 35%,#006bff 75%,#001b4f);box-shadow:0 0 15px #00eaff,0 0 30px rgba(0,234,255,.4);background-size:cover;background-position:center;background-repeat:no-repeat}.preview.pink{background:radial-gradient(circle at 35% 30%,#ffd2fa,#ff27d9 38%,#8c00ff 75%,#35005d);box-shadow:0 0 15px #ff27d9,0 0 30px rgba(255,39,217,.4)}.preview.has-custom{background-size:contain!important;background-color:rgba(5,8,20,.18)}
+.upload-label{display:inline-block;border:1px solid rgba(0,234,255,.4);background:rgba(0,234,255,.07);color:white;border-radius:8px;padding:8px 12px;font-family:'Orbitron';font-size:8px;cursor:pointer}.upload-label:hover{background:rgba(0,234,255,.18)}.file-input{display:none}
+
+/* RESPONSIVE */
+@media (max-aspect-ratio:1/1){
+  .board-wrapper{width:var(--board-size,min(82vw,calc(100vh - 210px),680px));height:var(--board-size,min(82vw,calc(100vh - 210px),680px))}
+}
+@media (max-width:600px){
+  html,body{overflow:hidden}
+  .game{padding:4px 6px}
+  .top-controls{position:static;margin-bottom:2px;gap:4px}
+  .small-button{padding:6px 8px;font-size:14px}
+  .title{font-size:clamp(18px,7vw,30px);letter-spacing:clamp(2px,.8vw,5px);margin-top:1px}
+  .subtitle{font-size:14px;letter-spacing:2px;margin-bottom:8px}
+  .scoreboard{width:96vw;margin-bottom:2px;gap:5px}
+  .player{padding:3px 6px;border-radius:10px}
+  .player-name{font-size:6.5px;letter-spacing:.5px}.score{font-size:18px}
+  .board-wrapper{margin-top:5px;min-width:0;min-height:0;width:min(94vw,calc(100vh - 165px));height:min(94vw,calc(100vh - 165px));max-width:94vw;max-height:calc(100vh - 145px)}
+  .board{gap:2px;padding:3px}
+  .cell{border-radius:4px}
+  .piece{width:78%;height:78%}
+  .turn{font-size:7px;margin-top:3px;min-height:13px}
+  .hint-button{right:8px;bottom:8px;width:42px;height:42px}
+  .final-panel{width:94vw;top:5px;padding:9px 12px}
+  .setup-modal{padding:8px}.setup-box{width:98vw;max-height:96vh;padding:14px;border-radius:17px}
+  .setup-buttons{gap:6px}.setup-button{padding:8px 10px;font-size:8px}
+  .question-editor{grid-template-columns:24px 1fr 1fr}.question-editor input:first-of-type{grid-column:2 / -1}
+  .image-players,.title-input{grid-template-columns:1fr}.difficulty-buttons{grid-template-columns:1fr}
+}
+@media (max-height:600px) and (min-width:601px){
+  .title{font-size:clamp(18px,5vh,30px)}
+  .subtitle{margin-bottom:2px}
+  .board-wrapper{margin-top:5px}
+  .scoreboard{margin-bottom:2px}
+}
+</style>
+</head>
+<body>
+<div class="game">
+  <div class="top-controls">
+    <button class="small-button" onclick="openSetup()">⚙ TEACHER SETUP</button>
+    <button class="small-button" onclick="restartGame()">↻</button>
+  </div>
+
+  <div class="title" id="gameTitle">NEON REVERSI</div>
+  <div class="subtitle">ENGLISH BATTLE</div>
+
+  <div class="scoreboard">
+    <div class="player blue active" id="bluePlayer"><div class="player-name" id="blueName">BLUE PLAYER</div><div class="score" id="blueScore">2</div></div>
+    <div class="player pink" id="pinkPlayer"><div class="player-name" id="pinkName">PINK PLAYER</div><div class="score" id="pinkScore">2</div></div>
+  </div>
+
+  <div class="board-wrapper" id="boardWrapper">
+    <div class="board" id="board"></div>
+    <div class="resize-handle" id="resizeHandle" title="Drag to resize"></div>
+  </div>
+
+  <div class="turn blue" id="turnText">BLUE PLAYER — YOUR TURN</div>
+</div>
+
+<button class="hint-button" id="hintButton" onclick="useHint()">💡</button>
+
+<div class="final-panel" id="finalPanel">
+  <div class="final-title" id="finalTitle">GAME OVER</div>
+  <div class="final-score-text" id="finalPanelScore"></div>
+  <div class="final-sub">The winner's pieces are highlighted in gold on the board.</div>
+</div>
+
+<div class="mode-modal" id="modeModal">
+  <div class="mode-box">
+    <div class="mode-title" id="modeTitle">NEON REVERSI</div>
+    <div style="opacity:.7;margin-bottom:15px;font-size:13px;">Choose game mode</div>
+    <div class="mode-buttons">
+      <button class="mode-button" onclick="chooseMode('pvp')">👥 PLAYER vs PLAYER</button>
+      <button class="mode-button" onclick="chooseMode('ai')">🤖 PLAYER vs AI</button>
+    </div>
+  </div>
+</div>
+
+<div class="mode-modal" id="difficultyModal" style="display:none">
+  <div class="mode-box">
+    <div class="mode-title">DIFFICULTY</div>
+    <div style="opacity:.7;margin-bottom:15px;font-size:13px;">How much help do you want?</div>
+    <div class="difficulty-buttons">
+      <button class="difficulty-button" onclick="startGame('easy')">🟢 EASY<br><span style="opacity:.6">SHOW LEGAL MOVES</span></button>
+      <button class="difficulty-button" onclick="startGame('hard')">🔴 HARD<br><span style="opacity:.6">THINK FOR YOURSELF</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="questionModal">
+  <div class="question-box">
+    <button class="question-close" id="questionClose" onclick="closeQuestion()" aria-label="Close">×</button>
+    <div class="question-title">ANSWER TO MAKE YOUR MOVE</div>
+    <div class="question" id="questionText"></div>
+    <div class="answers" id="answers"></div>
+    <div class="result" id="result"></div>
+  </div>
+</div>
+
+<div class="game-over" id="gameOver">
+  <div class="winner-box">
+    <div class="winner" id="winnerText"></div>
+    <div class="final-score" id="finalScore"></div>
+    <button class="restart" onclick="showModeSelect()">PLAY AGAIN</button>
+  </div>
+</div>
+
+<div class="setup-modal" id="setupModal">
+  <div class="setup-box">
+    <div class="setup-title">TEACHER SETUP</div>
+    <div class="setup-help">Click an answer to choose the correct option. If only one answer is filled, the question becomes a WRITE-IN task. Question numbers show your total question count.</div>
+
+    <div class="setup-grid" id="questionEditor"></div>
+
+    <div class="setup-buttons">
+      <button class="setup-button" onclick="addQuestion()">+ ADD QUESTION</button>
+      <button class="setup-button" onclick="copyIframe()">🔗 COPY IFRAME</button>
+      <button class="setup-button" onclick="saveHTML()">💾 SAVE HTML</button>
+      <button class="setup-button" onclick="saveProject()">💾 SAVE PROJECT</button>
+      <button class="setup-button" onclick="loadProject()">📂 LOAD PROJECT</button>
+      <button class="setup-button" onclick="resetQuestions()">RESET</button>
+      <button class="setup-button primary" onclick="saveQuestions()">✓ SAVE & PLAY</button>
+    </div>
+
+    <div class="game-title-setup">
+      <div class="setup-section-title">✦ GAME TITLE</div>
+      <div class="title-input">
+        <input id="titleInput" placeholder="NEON REVERSI">
+        <input value="ENGLISH BATTLE" id="subtitleInput" placeholder="Subtitle">
+      </div>
+      <div style="text-align:center;opacity:.55;font-size:10px;margin-top:7px;">Leave the title empty to use NEON REVERSI.</div>
+    </div>
+
+    <div class="teams-setup" style="margin-top:22px;padding-top:20px;border-top:1px solid rgba(255,255,255,.12);">
+      <div class="setup-section-title">✦ TEAM NAMES</div>
+      <div class="title-input">
+        <input id="blueNameInput" placeholder="BLUE PLAYER">
+        <input id="pinkNameInput" placeholder="PINK PLAYER">
+      </div>
+      <div style="text-align:center;opacity:.55;font-size:10px;margin-top:7px;">Choose any names, e.g. PUMPKINS and GHOSTS.</div>
+    </div>
+
+    <div class="background-setup">
+      <div class="setup-section-title">🌌 CUSTOM GAME BACKGROUND</div>
+      <div class="background-row">
+        <div class="bg-preview" id="bgPreview"></div>
+        <div class="bg-actions">
+          <label class="upload-label">UPLOAD BACKGROUND
+            <input class="file-input" type="file" accept="image/*" onchange="uploadBackground(event)">
+          </label>
+          <button class="setup-button" onclick="removeBackground()">RESET BACKGROUND</button>
+        </div>
+      </div>
+      <div style="text-align:center;opacity:.55;font-size:10px;margin-top:8px;">For Genially, use a reasonably small JPG/PNG/WebP image for faster loading.</div>
+    </div>
+
+    <div class="image-setup">
+      <div class="image-title">🖼 CUSTOM PLAYER PIECES</div>
+      <div class="image-players">
+        <div class="image-player">
+          <div class="preview" id="bluePreview"></div>
+          <div style="font-family:Orbitron;font-size:10px;color:#00eaff;margin-bottom:10px;">BLUE PLAYER</div>
+          <label class="upload-label">UPLOAD IMAGE
+            <input class="file-input" type="file" accept="image/*" onchange="uploadPiece(event,'blue')">
+          </label>
+          <button class="setup-button" style="margin-top:8px" onclick="removePiece('blue')">RESET PIECE</button>
+        </div>
+        <div class="image-player">
+          <div class="preview pink" id="pinkPreview"></div>
+          <div style="font-family:Orbitron;font-size:10px;color:#ff27d9;margin-bottom:10px;">PINK PLAYER</div>
+          <label class="upload-label">UPLOAD IMAGE
+            <input class="file-input" type="file" accept="image/*" onchange="uploadPiece(event,'pink')">
+          </label>
+          <button class="setup-button" style="margin-top:8px" onclick="removePiece('pink')">RESET PIECE</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="setup-copyright">by Alina Pogudina @ELT_workshop</div>
+  </div>
+</div>
+
+<input type="file" id="projectFile" accept=".json,application/json" style="display:none">
+<div class="iframe-copy-status" id="iframeCopyStatus">✓ IFRAME COPIED</div>
+
+<script>
+const DEFAULT_QUESTIONS=[
+{q:"She ___ to school every day.",answers:["go","goes","going"],correct:1},
+{q:"I ___ a new book yesterday.",answers:["buy","bought","buys"],correct:1},
+{q:"There ___ two cats in the garden.",answers:["is","are","am"],correct:1},
+{q:"He is ___ than his brother.",answers:["tall","taller","tallest"],correct:1},
+{q:"We ___ watching TV now.",answers:["are","is","do"],correct:0},
+{q:"My sister ___ got a red bike.",answers:["have","has","is"],correct:1},
+{q:"I usually ___ breakfast at 8 o'clock.",answers:["have","has","having"],correct:0},
+{q:"They ___ at home last night.",answers:["was","were","are"],correct:1},
+{q:"Can you ___ me your pencil?",answers:["give","gives","giving"],correct:0},
+{q:"This is ___ apple.",answers:["a","an","the"],correct:1},
+{q:"Tom is afraid ___ spiders.",answers:["of","at","on"],correct:0},
+{q:"She ___ swim very well.",answers:["can","cans","is can"],correct:0},
+{q:"We went ___ the cinema.",answers:["at","to","on"],correct:1},
+{q:"There isn't ___ milk.",answers:["some","any","many"],correct:1},
+{q:"What ___ you doing?",answers:["is","are","do"],correct:1}
+];
+
+let questions=window.__NEON_SAVED_CONFIG__?.questions||JSON.parse(localStorage.getItem("neonReversiQuestions"))||JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+let pieceImages={
+  blue:window.__NEON_SAVED_CONFIG__?.bluePiece||localStorage.getItem("neonReversiBluePiece")||null,
+  pink:window.__NEON_SAVED_CONFIG__?.pinkPiece||localStorage.getItem("neonReversiPinkPiece")||null
+};
+let customBackground=window.__NEON_SAVED_CONFIG__?.background||localStorage.getItem("neonReversiBackground")||null;
+let gameTitle=window.__NEON_SAVED_CONFIG__?.title||localStorage.getItem("neonReversiTitle")||"NEON REVERSI";
+let gameSubtitle=window.__NEON_SAVED_CONFIG__?.subtitle||localStorage.getItem("neonReversiSubtitle")||"ENGLISH BATTLE";
+let blueTeamName=window.__NEON_SAVED_CONFIG__?.blueName||localStorage.getItem("neonReversiBlueName")||"BLUE PLAYER";
+let pinkTeamName=window.__NEON_SAVED_CONFIG__?.pinkName||localStorage.getItem("neonReversiPinkName")||"PINK PLAYER";
+
+const SIZE=8;
+let board=[],currentPlayer=1,gameMode=window.__NEON_SAVED_CONFIG__?.gameMode||localStorage.getItem("neonReversiGameMode")||'pvp',difficulty=window.__NEON_SAVED_CONFIG__?.difficulty||localStorage.getItem("neonReversiDifficulty")||'easy',locked=false,selectedRow=null,selectedCol=null,questionIndex=0;
+let bonusCells=[],bonusUsed=new Set(),hintActive=false,hintTimer=null,aiTimer=null,gameFinished=false;
+
+let audioContext=null;
+function initAudio(){if(!audioContext)audioContext=new(window.AudioContext||window.webkitAudioContext)();if(audioContext.state==='suspended')audioContext.resume()}
+function playTone(frequency,duration,type='sine',volume=.06){initAudio();const o=audioContext.createOscillator(),g=audioContext.createGain();o.type=type;o.frequency.value=frequency;g.gain.setValueAtTime(volume,audioContext.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+duration);o.connect(g);g.connect(audioContext.destination);o.start();o.stop(audioContext.currentTime+duration)}
+function soundClick(){playTone(500,.06,'sine',.035)}
+function soundCorrect(){playTone(660,.08);setTimeout(()=>playTone(880,.13),90)}
+function soundWrong(){playTone(180,.18,'sawtooth',.045);setTimeout(()=>playTone(120,.18,'sawtooth',.035),120)}
+function soundFlip(){playTone(320,.05,'triangle',.025);setTimeout(()=>playTone(540,.08,'triangle',.025),55)}
+
+const directions=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+
+function createBoard(){
+  board=Array.from({length:SIZE},()=>Array(SIZE).fill(0));
+  board[3][3]=2;board[3][4]=1;board[4][3]=1;board[4][4]=2;
+  createBonusCells();gameFinished=false;
+}
+function createBonusCells(){
+  const possible=[[1,1],[1,6],[2,3],[2,5],[3,1],[3,6],[4,1],[4,6],[5,2],[5,5],[6,1],[6,6]];
+  bonusCells=[...possible].sort(()=>Math.random()-.5).slice(0,Math.random()<.5?1:2);bonusUsed=new Set()
+}
+function getFlips(row,col,player){
+  if(board[row][col]!==0)return [];
+  const opponent=player===1?2:1;let allFlips=[];
+  for(const[dr,dc]of directions){
+    let r=row+dr,c=col+dc,line=[];
+    while(r>=0&&r<SIZE&&c>=0&&c<SIZE&&board[r][c]===opponent){line.push([r,c]);r+=dr;c+=dc}
+    if(line.length&&r>=0&&r<SIZE&&c>=0&&c<SIZE&&board[r][c]===player)allFlips.push(...line)
+  }
+  return allFlips
+}
+function getValidMoves(player){
+  const moves=[];for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++)if(getFlips(r,c,player).length)moves.push([r,c]);return moves
+}
+function isBonusCell(r,c){return bonusCells.some(([br,bc])=>br===r&&bc===c)}
+
+function renderBoard(){
+  const boardElement=document.getElementById("board");boardElement.innerHTML="";
+  const validMoves=getValidMoves(currentPlayer),showMoves=difficulty==='easy'||hintActive;
+  for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
+    const cell=document.createElement("div");cell.className="cell";
+    if(isBonusCell(r,c)&&!bonusUsed.has(`${r}-${c}`))cell.classList.add("bonus");
+    const isValid=showMoves&&validMoves.some(([vr,vc])=>vr===r&&vc===c);if(isValid)cell.classList.add("valid");
+    if(board[r][c]!==0){
+      const piece=document.createElement("div"),color=board[r][c]===1?"blue":"pink";piece.className=`piece ${color}`;
+      if(pieceImages[color]){piece.classList.add("custom");piece.style.backgroundImage=`url("${pieceImages[color]}")`}
+      if(gameFinished&&board[r][c]===getWinnerPlayer())piece.classList.add("winner-gold");
+      cell.appendChild(piece)
+    }
+    cell.addEventListener("click",()=>{
+      soundClick();if(locked||gameFinished)return;if(gameMode==='ai'&&currentPlayer===2)return;
+      if(!getFlips(r,c,currentPlayer).length)return;selectedRow=r;selectedCol=c;openQuestion()
+    });
+    boardElement.appendChild(cell)
+  }
+  updateScore();updateTurn()
+}
+function getWinnerPlayer(){
+  let b=0,p=0;board.forEach(row=>row.forEach(v=>{if(v===1)b++;if(v===2)p++}));return b===p?0:(b>p?1:2)
+}
+
+function useHint(){
+  if(difficulty!=='hard'||locked||gameFinished)return;
+  soundClick();hintActive=true;const button=document.getElementById("hintButton");button.classList.add("hint-active");renderBoard();
+  clearTimeout(hintTimer);hintTimer=setTimeout(()=>{hintActive=false;button.classList.remove("hint-active");renderBoard()},5000)
+}
+
+function openQuestion(){
+  locked=true;wrongAnswerPending=false;document.getElementById("questionClose").classList.remove("show");
+  if(!questions.length){alert("Please add questions in Teacher Setup.");locked=false;return}
+  const question=questions[questionIndex%questions.length];questionIndex++;
+  document.getElementById("questionText").textContent=question.q;
+  const answers=document.getElementById("answers");answers.innerHTML="";document.getElementById("result").textContent="";
+  const filled=(question.answers||[]).filter(a=>String(a||"").trim()!=="");
+  if(filled.length===1){
+    const input=document.createElement("input");input.className="text-answer";input.id="textAnswer";input.placeholder="Type your answer...";
+    const check=document.createElement("button");check.className="check-input";check.textContent="CHECK ANSWER";
+    check.onclick=()=>checkWrittenAnswer(input.value,filled[0]);answers.append(input,check);setTimeout(()=>input.focus(),50)
+  }else{
+    (question.answers||[]).filter(a=>String(a||"").trim()!=="").forEach((answer,index)=>{
+      const button=document.createElement("button");button.className="answer";button.textContent=answer;
+      button.onclick=()=>checkAnswer(index,question.correct);answers.appendChild(button)
+    })
+  }
+  document.getElementById("questionModal").classList.add("show")
+}
+function closeQuestion(){
+  document.getElementById("questionModal").classList.remove("show");
+  document.getElementById("questionClose").classList.remove("show");
+  if(wrongAnswerPending){wrongAnswerPending=false;switchPlayer()}
+}
+
+function finishCorrect(){
+  wrongAnswerPending=false;document.getElementById("questionClose").classList.remove("show");soundCorrect();document.getElementById("result").innerHTML='<span class="correct-text">✓ CORRECT!</span>';
+  setTimeout(()=>{closeQuestion();makeMove(selectedRow,selectedCol)},650)
+}
+function finishWrong(){
+  wrongAnswerPending=true;soundWrong();document.getElementById("result").innerHTML='<span class="wrong-text">✕ WRONG! TURN SKIPPED.</span>';
+  document.getElementById("questionClose").classList.add("show");
+}
+function checkAnswer(selected,correct){
+  const buttons=document.querySelectorAll(".answer");buttons.forEach(b=>b.disabled=true);
+  if(selected===correct){if(buttons[selected])buttons[selected].classList.add("correct");finishCorrect()}
+  else{if(buttons[selected])buttons[selected].classList.add("wrong");if(buttons[correct])buttons[correct].classList.add("correct");finishWrong()}
+}
+function normalizeAnswer(s){return String(s||"").trim().toLowerCase().replace(/[.!?,;:]+$/g,"")}
+function checkWrittenAnswer(value,correct){
+  const input=document.getElementById("textAnswer");const button=document.querySelector(".check-input");input.disabled=true;button.disabled=true;
+  if(normalizeAnswer(value)===normalizeAnswer(correct)){input.style.borderColor="#00ff99";finishCorrect()}
+  else{input.style.borderColor="#ff304f";finishWrong()}
+}
+
+function makeMove(row,col){
+  const player=currentPlayer,flips=getFlips(row,col,player);if(!flips.length){locked=false;return}
+  const wasBonus=isBonusCell(row,col)&&!bonusUsed.has(`${row}-${col}`);
+  board[row][col]=player;flips.forEach(([r,c])=>board[r][c]=player);if(wasBonus)bonusUsed.add(`${row}-${col}`);
+  hintActive=false;clearTimeout(hintTimer);document.getElementById("hintButton").classList.remove("hint-active");
+  renderBoard();animateMove(row,col,flips);
+  if(isGameOverNow()){
+    setTimeout(()=>endGame(),700);return
+  }
+  if(wasBonus){
+    showBonusMessage();
+    setTimeout(()=>{
+      if(gameFinished)return;
+      locked=false;
+      renderBoard();
+      if(gameMode==='ai'&&currentPlayer===2)aiTurn();
+    },850);
+    return
+  }
+  setTimeout(()=>switchPlayer(),750)
+}
+function isGameOverNow(){return getValidMoves(1).length===0&&getValidMoves(2).length===0}
+function animateMove(row,col,flips){
+  const cells=document.querySelectorAll(".cell"),mainIndex=row*SIZE+col,mainPiece=cells[mainIndex]?.querySelector(".piece");
+  if(mainPiece){mainPiece.classList.add("flip");createParticles(cells[mainIndex],currentPlayer);soundFlip()}
+  flips.forEach(([r,c],index)=>{const piece=cells[r*SIZE+c]?.querySelector(".piece");if(piece)setTimeout(()=>{piece.classList.add("flip");createParticles(cells[r*SIZE+c],currentPlayer);soundFlip()},80+index*55)})
+}
+function createParticles(element,player){
+  const rect=element.getBoundingClientRect(),color=player===1?"#00eaff":"#ff27d9";
+  for(let i=0;i<12;i++){const p=document.createElement("div");p.className="particle";p.style.background=color;p.style.boxShadow=`0 0 8px ${color}`;p.style.left=rect.left+rect.width/2+"px";p.style.top=rect.top+rect.height/2+"px";
+    const angle=Math.random()*Math.PI*2,distance=25+Math.random()*45;p.style.setProperty("--dx",`${Math.cos(angle)*distance}px`);p.style.setProperty("--dy",`${Math.sin(angle)*distance}px`);document.body.appendChild(p);setTimeout(()=>p.remove(),700)}
+}
+function showBonusMessage(){
+  const turn=document.getElementById("turnText");turn.textContent="✦ BONUS! EXTRA TURN! ✦";turn.style.color="#ffe66d";turn.style.textShadow="0 0 15px #ffd000";
+  setTimeout(()=>{turn.style.color="";turn.style.textShadow="";updateTurn()},850)
+}
+function switchPlayer(){
+  currentPlayer=currentPlayer===1?2:1;locked=false;hintActive=false;document.getElementById("hintButton").classList.remove("hint-active");
+  const moves=getValidMoves(currentPlayer);
+  if(!moves.length){
+    const other=currentPlayer===1?2:1;
+    if(!getValidMoves(other).length){endGame();return}
+    currentPlayer=other;showTemporaryMessage("NO MOVES — TURN SKIPPED")
+  }
+  renderBoard();if(gameMode==='ai'&&currentPlayer===2)aiTurn()
+}
+function aiTurn(){
+  if(gameMode!=='ai'||currentPlayer!==2||gameFinished)return;
+  clearTimeout(aiTimer);
+  locked=true;
+  updateTurn();
+  aiTimer=setTimeout(()=>{
+    aiTimer=null;
+    if(gameMode!=='ai'||currentPlayer!==2||gameFinished)return;
+    const moves=getValidMoves(2);
+    if(!moves.length){
+      locked=false;
+      switchPlayer();
+      return;
+    }
+    const corners=[[0,0],[0,7],[7,0],[7,7]];
+    let bestMove=moves[0],bestScore=-Infinity;
+    moves.forEach(([r,c])=>{
+      let score=getFlips(r,c,2).length*10;
+      if(corners.some(([cr,cc])=>cr===r&&cc===c))score+=1000;
+      if(isBonusCell(r,c)&&!bonusUsed.has(`${r}-${c}`))score+=300;
+      if(r===0||r===7||c===0||c===7)score+=25;
+      score+=Math.random()*5;
+      if(score>bestScore){bestScore=score;bestMove=[r,c]}
+    });
+    selectedRow=bestMove[0];
+    selectedCol=bestMove[1];
+    makeMove(bestMove[0],bestMove[1]);
+  },750);
+}
+function updateScore(){
+  let blue=0,pink=0;board.forEach(row=>row.forEach(cell=>{if(cell===1)blue++;if(cell===2)pink++}));
+  document.getElementById("blueScore").textContent=blue;document.getElementById("pinkScore").textContent=pink
+}
+function updateTurn(){
+  const turn=document.getElementById("turnText"),blue=document.getElementById("bluePlayer"),pink=document.getElementById("pinkPlayer");blue.classList.remove("active");pink.classList.remove("active");
+  if(currentPlayer===1){turn.textContent=`${blueTeamName} — YOUR TURN`;turn.className="turn blue";blue.classList.add("active")}
+  else{turn.textContent=gameMode==='ai'?"AI — THINKING...":`${pinkTeamName} — YOUR TURN`;turn.className="turn pink";pink.classList.add("active")}
+  const hintButton=document.getElementById("hintButton");
+  if(difficulty==='hard'&&!locked&&!gameFinished&&!(gameMode==='ai'&&currentPlayer===2))hintButton.classList.add("show");else hintButton.classList.remove("show")
+}
+function endGame(){
+  if(gameFinished)return;gameFinished=true;locked=true;
+  const blue=Number(document.getElementById("blueScore").textContent),pink=Number(document.getElementById("pinkScore").textContent),winner=getWinnerPlayer();
+  const winnerText=winner===1?`${blueTeamName} WINS!`:winner===2?`${gameMode==='ai'?'AI':pinkTeamName} WINS!`:"IT'S A DRAW!";
+  document.getElementById("winnerText").textContent=winnerText;document.getElementById("finalScore").textContent=`${blueTeamName} ${blue} — ${pink} ${pinkTeamName}`;
+  document.getElementById("finalTitle").textContent=winner===0?"DRAW!":winner===1?`${blueTeamName} WINS!`:`${gameMode==='ai'?'AI':pinkTeamName} WINS!`;
+  document.getElementById("finalPanelScore").textContent=`${blueTeamName} ${blue}  —  ${pink} ${pinkTeamName}`;
+  document.getElementById("finalPanel").classList.add("show");
+  renderBoard();
+  setTimeout(()=>document.getElementById("gameOver").classList.add("show"),500)
+}
+function showTemporaryMessage(message){const turn=document.getElementById("turnText");turn.textContent=message;setTimeout(updateTurn,900)}
+
+function chooseMode(mode){
+  gameMode=mode;localStorage.setItem("neonReversiGameMode",gameMode);document.getElementById("modeModal").style.display="none";document.getElementById("difficultyModal").style.display="flex"
+}
+function startGame(level){difficulty=level;localStorage.setItem("neonReversiDifficulty",difficulty);document.getElementById("difficultyModal").style.display="none";restartGame()}
+function restartGame(){
+  clearTimeout(aiTimer);aiTimer=null;
+  document.getElementById("gameOver").classList.remove("show");document.getElementById("finalPanel").classList.remove("show");
+  currentPlayer=1;questionIndex=0;locked=false;hintActive=false;gameFinished=false;wrongAnswerPending=false;document.getElementById("questionClose").classList.remove("show");clearTimeout(hintTimer);createBoard();renderBoard()
+}
+function showModeSelect(){clearTimeout(aiTimer);aiTimer=null;document.getElementById("gameOver").classList.remove("show");document.getElementById("finalPanel").classList.remove("show");document.getElementById("modeModal").style.display="flex"}
+
+function openSetup(){
+  renderQuestionEditor();updateImagePreviews();updateBackgroundPreview();
+  document.getElementById("titleInput").value=gameTitle;document.getElementById("subtitleInput").value=gameSubtitle;
+  document.getElementById("blueNameInput").value=blueTeamName;document.getElementById("pinkNameInput").value=pinkTeamName;
+  document.getElementById("setupModal").classList.add("show")
+}
+function closeSetup(){document.getElementById("setupModal").classList.remove("show")}
+
+function renderQuestionEditor(){
+  const editor=document.getElementById("questionEditor");editor.innerHTML="";
+  questions.forEach((question,index)=>{
+    const row=document.createElement("div");row.className="question-editor";
+    const num=document.createElement("div");num.className="q-number";num.textContent=`${index+1}.`;
+    const q=createInput(question.q,"question",index),a1=createInput(question.answers?.[0]||"","answer0",index),a2=createInput(question.answers?.[1]||"","answer1",index),a3=createInput(question.answers?.[2]||"","answer2",index);
+    const correctWrap=document.createElement("div");correctWrap.style.cssText="display:flex;gap:3px;align-items:center;justify-content:center";
+    const correctHidden=document.createElement("input");correctHidden.type="hidden";correctHidden.value=String((question.correct??0)+1);correctHidden.dataset.type="correct";correctHidden.dataset.index=index;
+    [a1,a2,a3].forEach((inp,i)=>{
+      inp.addEventListener("click",()=>{if(inp.value.trim())selectCorrectAnswer(row,i+1)});
+      inp.addEventListener("input",()=>syncCorrectState(row))
+    });
+    const correctBadge=document.createElement("div");correctBadge.className="q-number";correctBadge.style.fontSize="9px";correctBadge.textContent=`✓ ${Number(question.correct??0)+1}`;
+    correctWrap.append(correctHidden,correctBadge);
+    const del=document.createElement("button");del.className="delete-question";del.textContent="DELETE";del.onclick=()=>{questions.splice(index,1);renderQuestionEditor()};
+    row.append(num,q,a1,a2,a3,correctWrap,del);editor.appendChild(row);updateCorrectVisual(row)
+  })
+}
+function selectCorrectAnswer(row,number){
+  const hidden=row.querySelector('input[data-type="correct"]');if(hidden)hidden.value=String(number);updateCorrectVisual(row)
+}
+function syncCorrectState(row){
+  const inputs=row.querySelectorAll('input[data-type^="answer"]');const filled=[...inputs].map((x,i)=>x.value.trim()?i+1:null).filter(Boolean);
+  const hidden=row.querySelector('input[data-type="correct"]');let current=Number(hidden?.value||1);
+  if(!filled.includes(current)&&filled.length)current=filled[0];if(hidden)hidden.value=String(current);updateCorrectVisual(row)
+}
+function updateCorrectVisual(row){
+  const inputs=row.querySelectorAll('input[data-type^="answer"]');const hidden=row.querySelector('input[data-type="correct"]');const correct=Number(hidden?.value||1);
+  inputs.forEach((inp,i)=>{inp.style.boxShadow=(i+1===correct&&inp.value.trim())?"0 0 0 2px rgba(0,255,153,.65),0 0 10px rgba(0,255,153,.35)":"";inp.style.borderColor=(i+1===correct&&inp.value.trim())?"#00ff99":""});
+  const badge=row.querySelector(".q-number");const badges=row.querySelectorAll(".q-number");if(badges.length>1)badges[1].textContent=`✓ ${correct}`
+}
+function createInput(value,type,index){const input=document.createElement("input");input.value=value??"";input.dataset.type=type;input.dataset.index=index;return input}
+function addQuestion(){questions.push({q:"New question",answers:["Answer A","Answer B","Answer C"],correct:0});renderQuestionEditor()}
+
+function collectQuestionsFromEditor(){
+  const rows=document.querySelectorAll(".question-editor"),newQuestions=[];
+  rows.forEach(row=>{
+    const q=row.querySelector('input[data-type="question"]').value.trim();
+    const ans=[0,1,2].map(i=>row.querySelector(`input[data-type="answer${i}"]`).value.trim());
+    const filled=ans.filter(Boolean);let correct=Number(row.querySelector('input[data-type="correct"]').value)-1;
+    if(q&&filled.length){if(correct<0||correct>2||!ans[correct])correct=ans.findIndex(Boolean);newQuestions.push({q,answers:ans,correct})}
+  });return newQuestions
+}
+function saveQuestions(){
+  questions=collectQuestionsFromEditor();localStorage.setItem("neonReversiQuestions",JSON.stringify(questions));
+  const title=document.getElementById("titleInput").value.trim()||"NEON REVERSI",subtitle=document.getElementById("subtitleInput").value.trim()||"ENGLISH BATTLE";
+  gameTitle=title;gameSubtitle=subtitle;blueTeamName=document.getElementById("blueNameInput").value.trim()||"BLUE PLAYER";pinkTeamName=document.getElementById("pinkNameInput").value.trim()||"PINK PLAYER";localStorage.setItem("neonReversiTitle",gameTitle);localStorage.setItem("neonReversiSubtitle",gameSubtitle);localStorage.setItem("neonReversiBlueName",blueTeamName);localStorage.setItem("neonReversiPinkName",pinkTeamName);applyTitle();applyTeamNames();
+  closeSetup();questionIndex=0
+}
+function resetQuestions(){questions=JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));renderQuestionEditor()}
+
+async function copyIframe(){
+  const config=getProjectConfig();
+  const root=document.documentElement.cloneNode(true);
+  const setup=root.querySelector("#setupModal");if(setup)setup.remove();
+  const teacherButton=root.querySelector('.top-controls .small-button[onclick="openSetup()"]');if(teacherButton)teacherButton.remove();
+  const status=root.querySelector("#iframeCopyStatus");if(status)status.remove();
+  const script=[...root.querySelectorAll("script")].find(s=>s.textContent.includes("const DEFAULT_QUESTIONS"));
+  if(script){
+    script.textContent=script.textContent.replace(/^window\.__NEON_SAVED_CONFIG__=[\s\S]*?;\n?/m,"");
+    script.textContent=`window.__NEON_SAVED_CONFIG__=${JSON.stringify(config)};\n`+script.textContent;
+  }
+  const html='<!DOCTYPE html>\n'+root.outerHTML;
+  const escaped=html.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const iframe=`<iframe srcdoc="${escaped}" width="100%" height="800" style="border:0;border-radius:12px;overflow:hidden;" allow="autoplay" allowfullscreen></iframe>`;
+  try{
+    await navigator.clipboard.writeText(iframe);
+    showIframeCopyStatus('✓ IFRAME COPIED');
+  }catch(err){
+    const ta=document.createElement('textarea');ta.value=iframe;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');showIframeCopyStatus('✓ IFRAME COPIED')}catch(e){alert('Copy failed. Please copy this iframe manually:\n\n'+iframe)}
+    ta.remove();
+  }
+}
+function getProjectConfig(){
+  let savedQuestions=questions;
+  if(document.getElementById("setupModal")?.classList.contains("show")){
+    const edited=collectQuestionsFromEditor();
+    if(edited.length||questions.length===0)savedQuestions=edited;
+  }
+  const title=(document.getElementById("titleInput")?.value.trim()||gameTitle||"NEON REVERSI");
+  const subtitle=(document.getElementById("subtitleInput")?.value.trim()||gameSubtitle||"ENGLISH BATTLE");
+  const blueName=(document.getElementById("blueNameInput")?.value.trim()||blueTeamName||"BLUE PLAYER");
+  const pinkName=(document.getElementById("pinkNameInput")?.value.trim()||pinkTeamName||"PINK PLAYER");
+  const size=Number.parseFloat(document.getElementById("boardWrapper")?.getBoundingClientRect().width||localStorage.getItem("neonReversiBoardSize")||"");
+  return {
+    version:1,
+    questions:savedQuestions,
+    bluePiece:pieceImages.blue||null,
+    pinkPiece:pieceImages.pink||null,
+    background:customBackground||null,
+    title,subtitle,
+    blueName,pinkName,
+    boardSize:Number.isFinite(size)?Math.round(size):null,
+    gameMode:gameMode==='ai'?'ai':'pvp',
+    difficulty:difficulty==='hard'?'hard':'easy'
+  };
+}
+function saveProject(){
+  const config=getProjectConfig();
+  const json=JSON.stringify(config,null,2);
+  const blob=new Blob([json],{type:"application/json;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="neon-reversi-project.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  showIframeCopyStatus('✓ PROJECT SAVED');
+}
+function loadProject(){
+  const fileInput=document.getElementById("projectFile");fileInput.value="";fileInput.click();
+}
+document.getElementById("projectFile").addEventListener("change",function(){
+  const file=this.files[0];if(!file)return;const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const data=JSON.parse(e.target.result);
+      if(!data||typeof data!=="object"||!Array.isArray(data.questions))throw new Error();
+      const valid=data.questions.every(item=>item&&item.q&&Array.isArray(item.answers)&&item.answers.length>=1&&item.answers.length<=3&&item.answers.some(x=>String(x||"").trim())&&typeof item.correct==="number");
+      if(!valid)throw new Error();
+      questions=data.questions.map(item=>({q:String(item.q),answers:[String(item.answers[0]||""),String(item.answers[1]||""),String(item.answers[2]||"")],correct:Math.max(0,Math.min(2,Number(item.correct)||0))}));
+      pieceImages={blue:data.bluePiece||null,pink:data.pinkPiece||null};
+      customBackground=data.background||null;
+      gameTitle=String(data.title||"NEON REVERSI");
+      gameSubtitle=String(data.subtitle||"ENGLISH BATTLE");
+      blueTeamName=String(data.blueName||"BLUE PLAYER");
+      pinkTeamName=String(data.pinkName||"PINK PLAYER");
+      gameMode=data.gameMode==='ai'?'ai':'pvp';
+      difficulty=data.difficulty==='hard'?'hard':'easy';
+      if(Number.isFinite(Number(data.boardSize))){localStorage.setItem("neonReversiBoardSize",String(Number(data.boardSize)))}
+      else localStorage.removeItem("neonReversiBoardSize");
+      localStorage.setItem("neonReversiQuestions",JSON.stringify(questions));
+      localStorage.setItem("neonReversiBluePiece",pieceImages.blue||"");
+      localStorage.setItem("neonReversiPinkPiece",pieceImages.pink||"");
+      localStorage.setItem("neonReversiBackground",customBackground||"");
+      localStorage.setItem("neonReversiTitle",gameTitle);
+      localStorage.setItem("neonReversiSubtitle",gameSubtitle);
+      localStorage.setItem("neonReversiBlueName",blueTeamName);
+      localStorage.setItem("neonReversiPinkName",pinkTeamName);
+      localStorage.setItem("neonReversiGameMode",gameMode);
+      localStorage.setItem("neonReversiDifficulty",difficulty);
+      document.getElementById("modeModal").style.display="none";
+      document.getElementById("difficultyModal").style.display="none";
+      applyTitle();applyTeamNames();applyBackground();updateImagePreviews();updateBackgroundPreview();
+      renderQuestionEditor();
+      const size=Number(data.boardSize);
+      if(Number.isFinite(size)&&typeof window.__applyBoardSize==='function')window.__applyBoardSize(size);
+      closeSetup();questionIndex=0;restartGame();
+      showIframeCopyStatus('✓ PROJECT LOADED');
+    }catch(err){alert("Could not load this project. Please choose a Neon Reversi project JSON file.")}
+  };reader.readAsText(file)
+});
+function saveHTML(){
+  const config=getProjectConfig();
+  const root=document.documentElement.cloneNode(true);
+  const setup=root.querySelector("#setupModal");if(setup)setup.remove();
+  const teacherButton=root.querySelector('.top-controls .small-button[onclick="openSetup()"]');if(teacherButton)teacherButton.remove();
+  const projectFile=root.querySelector("#projectFile");if(projectFile)projectFile.remove();
+  const status=root.querySelector("#iframeCopyStatus");if(status)status.remove();
+  const script=[...root.querySelectorAll("script")].find(s=>s.textContent.includes("const DEFAULT_QUESTIONS"));
+  if(script){
+    script.textContent=script.textContent.replace(/^window\.__NEON_SAVED_CONFIG__=[\s\S]*?;\n?/m,"");
+    script.textContent=`window.__NEON_SAVED_CONFIG__=${JSON.stringify(config)};\n`+script.textContent;
+  }
+  const html='<!DOCTYPE html>\n'+root.outerHTML;
+  const blob=new Blob([html],{type:"text/html;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="neon-reversi-student.html";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  showIframeCopyStatus('✓ HTML SAVED');
+}
+function showIframeCopyStatus(text){
+  const el=document.getElementById('iframeCopyStatus');if(!el)return;el.textContent=text;el.classList.add('show');clearTimeout(window._iframeStatusTimer);window._iframeStatusTimer=setTimeout(()=>el.classList.remove('show'),1800);
+}
+
+function uploadPiece(event,color){
+  const file=event.target.files[0];if(!file)return;if(file.size>3*1024*1024){alert("Please use an image smaller than 3 MB.");return}
+  const reader=new FileReader();reader.onload=e=>{pieceImages[color]=e.target.result;localStorage.setItem(color==='blue'?"neonReversiBluePiece":"neonReversiPinkPiece",pieceImages[color]);updateImagePreviews();renderBoard()};reader.readAsDataURL(file)
+}
+function removePiece(color){pieceImages[color]=null;localStorage.removeItem(color==='blue'?"neonReversiBluePiece":"neonReversiPinkPiece");updateImagePreviews();renderBoard()}
+function updateImagePreviews(){
+  const blue=document.getElementById("bluePreview"),pink=document.getElementById("pinkPreview");
+  blue.style.backgroundImage=pieceImages.blue?`url("${pieceImages.blue}")`:"";pink.style.backgroundImage=pieceImages.pink?`url("${pieceImages.pink}")`:"";blue.classList.toggle("has-custom",!!pieceImages.blue);pink.classList.toggle("has-custom",!!pieceImages.pink);blue.style.backgroundColor=pieceImages.blue?"rgba(5,8,20,.18)":"";pink.style.backgroundColor=pieceImages.pink?"rgba(5,8,20,.18)":""
+}
+
+/* BACKGROUND */
+function uploadBackground(event){
+  const file=event.target.files[0];if(!file)return;
+  if(file.size>5*1024*1024){alert("Please use a background image smaller than 5 MB.");return}
+  const reader=new FileReader();reader.onload=e=>{customBackground=e.target.result;localStorage.setItem("neonReversiBackground",customBackground);applyBackground();updateBackgroundPreview()};reader.readAsDataURL(file)
+}
+function removeBackground(){customBackground=null;localStorage.removeItem("neonReversiBackground");applyBackground();updateBackgroundPreview()}
+function applyBackground(){
+  if(customBackground){document.body.classList.add("custom-bg");document.body.style.backgroundImage=`url("${customBackground}")`}
+  else{document.body.classList.remove("custom-bg");document.body.style.backgroundImage=""}
+}
+function updateBackgroundPreview(){const p=document.getElementById("bgPreview");if(p)p.style.backgroundImage=customBackground?`url("${customBackground}")`:""}
+function applyTitle(){document.getElementById("gameTitle").textContent=gameTitle||"NEON REVERSI";document.querySelector(".subtitle").textContent=gameSubtitle||"ENGLISH BATTLE";document.getElementById("modeTitle").textContent=gameTitle||"NEON REVERSI"}
+function applyTeamNames(){document.getElementById("blueName").textContent=blueTeamName||"BLUE PLAYER";document.getElementById("pinkName").textContent=pinkTeamName||"PINK PLAYER";updateTurn()}
+
+/* RESIZABLE BOARD */
+(function setupResize(){
+  const wrapper=document.getElementById("boardWrapper"),handle=document.getElementById("resizeHandle");
+  let resizing=false,startX=0,startY=0,startSize=0;
+  function limits(){
+    const mobile=window.innerWidth<600;
+    return {
+      max:Math.min(window.innerWidth*(mobile?.94:.92),window.innerHeight-(mobile?145:155),760),
+      min:mobile?Math.min(240,window.innerWidth*.94):260
+    };
+  }
+  function applySize(size,save=false){
+    const {min,max}=limits();
+    size=Math.max(min,Math.min(max,size));
+    wrapper.style.setProperty("--board-size",size+"px");
+    wrapper.style.width=size+"px";wrapper.style.height=size+"px";
+    if(save)localStorage.setItem("neonReversiBoardSize",size);
+  }
+  function start(e){
+    if(window.innerWidth<650&&e.pointerType==="touch")return;
+    e.preventDefault();resizing=true;startX=e.clientX;startY=e.clientY;startSize=wrapper.getBoundingClientRect().width;
+    handle.setPointerCapture?.(e.pointerId);document.body.style.cursor="nwse-resize";document.body.style.userSelect="none";
+  }
+  function move(e){
+    if(!resizing)return;
+    const delta=Math.max(e.clientX-startX,e.clientY-startY);applySize(startSize+delta);
+  }
+  function end(){
+    if(!resizing)return;resizing=false;document.body.style.cursor="";document.body.style.userSelect="";localStorage.setItem("neonReversiBoardSize",wrapper.getBoundingClientRect().width);
+  }
+  handle.addEventListener("pointerdown",start);window.addEventListener("pointermove",move);window.addEventListener("pointerup",end);window.addEventListener("pointercancel",end);
+  const saved=parseFloat(window.__NEON_SAVED_CONFIG__?.boardSize||localStorage.getItem("neonReversiBoardSize"));
+  if(saved)applySize(saved);
+  else applySize(wrapper.getBoundingClientRect().width||500);
+  window.addEventListener("resize",()=>{applySize(wrapper.getBoundingClientRect().width||500)});
+  window.__applyBoardSize=(size)=>applySize(size,true);
+})();
+
+applyTitle();applyBackground();applyTeamNames();createBoard();renderBoard();updateImagePreviews();
+</script>
+</body>
+</html>
