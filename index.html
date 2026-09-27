@@ -23,12 +23,19 @@ body.custom-bg{background-size:cover;background-position:center;background-repea
   text-shadow:0 0 8px #00eaff,0 0 20px #00eaff,0 0 40px #ff27d9;
 }
 .subtitle{font-family:'Orbitron',sans-serif;font-size:clamp(14px,2.6vh,24px);letter-spacing:3px;opacity:.7;margin-bottom:clamp(10px,1.5vh,18px)}
-.top-controls{position:absolute;top:clamp(6px,1.2vh,14px);right:clamp(6px,1vw,15px);display:flex;gap:6px;z-index:50}
+.top-controls-left{position:absolute;top:clamp(6px,1.2vh,14px);left:clamp(6px,1vw,15px);display:flex;gap:6px;z-index:50}
+.top-controls{position:absolute;top:clamp(6px,1.2vh,14px);right:clamp(6px,1vw,15px);display:flex;gap:8px;z-index:50}
 .small-button{
   border:1px solid rgba(0,234,255,.35);background:rgba(5,15,35,.85);color:#dffcff;border-radius:8px;
-  padding:6px 9px;font-family:'Orbitron',sans-serif;font-size:8px;letter-spacing:1px;cursor:pointer;backdrop-filter:blur(8px);transition:.2s
+  padding:8px 12px;font-family:'Orbitron',sans-serif;font-size:11px;letter-spacing:1px;cursor:pointer;backdrop-filter:blur(8px);transition:.2s
 }
-.top-controls .small-button:first-child{font-size:16px}.small-button:hover{background:rgba(0,234,255,.15);box-shadow:0 0 12px rgba(0,234,255,.5)}
+.top-controls .restart-btn{font-size:15px;padding:8px 14px;background:rgba(255,39,217,.2);border-color:rgba(255,39,217,.6);box-shadow:0 0 10px rgba(255,39,217,.3)}
+.top-controls .restart-btn:hover{background:rgba(255,39,217,.35);box-shadow:0 0 18px rgba(255,39,217,.6)}
+.top-controls-left .rules-btn{
+  padding:12px 22px;font-size:13px;letter-spacing:1.5px;background:rgba(0,234,255,.18);border:1px solid rgba(0,234,255,.65);box-shadow:0 0 12px rgba(0,234,255,.35);
+}
+.top-controls-left .rules-btn:hover{background:rgba(0,234,255,.32);box-shadow:0 0 20px rgba(0,234,255,.7)}
+.small-button:hover{background:rgba(0,234,255,.15);box-shadow:0 0 12px rgba(0,234,255,.5)}
 .scoreboard{width:min(680px,90vw);display:flex;justify-content:space-between;gap:10px;margin-bottom:clamp(4px,.8vh,10px)}
 .player{
   flex:1;padding:clamp(4px,.7vh,8px) 12px;border:1px solid rgba(255,255,255,.16);border-radius:13px;
@@ -48,9 +55,11 @@ body.custom-bg{background-size:cover;background-position:center;background-repea
   background:linear-gradient(135deg,rgba(0,234,255,.25),rgba(255,39,217,.2));
   box-shadow:0 0 20px rgba(0,234,255,.25),0 0 50px rgba(255,39,217,.12),inset 0 0 25px rgba(0,0,0,.7);
   flex-shrink:0;margin-top:clamp(10px,2vh,22px);
-  width:var(--board-size, min(78vw, calc(100vh - 220px), 680px));
-  height:var(--board-size, min(78vw, calc(100vh - 220px), 680px));
+  width:500px;
+  height:500px;
   min-width:260px;min-height:260px;max-width:min(92vw,760px);max-height:calc(100vh - 155px);
+  resize:both;
+  overflow:hidden;
 }
 .board{
   width:100%;height:100%;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);
@@ -58,16 +67,16 @@ body.custom-bg{background-size:cover;background-position:center;background-repea
   box-shadow:inset 0 0 25px rgba(0,0,0,.9),inset 0 0 8px #00eaff;
 }
 .resize-handle{
-  position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;z-index:30;cursor:nwse-resize;
+  position:absolute;right:2px;bottom:2px;width:32px;height:32px;z-index:99;cursor:nwse-resize;pointer-events:none;
 }
 .resize-handle:before{
-  content:"";position:absolute;right:3px;bottom:3px;width:12px;height:12px;
-  border-right:3px solid rgba(255,255,255,.8);border-bottom:3px solid rgba(255,255,255,.8);
-  filter:drop-shadow(0 0 5px #00eaff);border-radius:1px;
+  content:"";position:absolute;right:4px;bottom:4px;width:14px;height:14px;
+  border-right:4px solid rgba(255,255,255,1);border-bottom:4px solid rgba(255,255,255,1);
+  filter:drop-shadow(0 0 5px #00eaff);border-radius:2px;
 }
 .resize-handle:after{
-  content:"";position:absolute;right:4px;bottom:9px;width:6px;height:2px;background:#00eaff;
-  box-shadow:0 5px 0 #ff27d9;opacity:.8;transform:rotate(-45deg)
+  content:"";position:absolute;right:6px;bottom:12px;width:8px;height:2px;background:#00eaff;
+  box-shadow:0 6px 0 #ff27d9;opacity:1;transform:rotate(-45deg);
 }
 .cell{
   position:relative;border-radius:6px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(0,0,0,.18));
@@ -139,12 +148,14 @@ body.custom-bg{background-size:cover;background-position:center;background-repea
 @keyframes hintPulse{from{box-shadow:0 0 10px #ffd000}to{box-shadow:0 0 35px #ffd000,0 0 60px #ff8c00}}
 
 /* MODALS */
-.modal,.setup-modal,.mode-modal,.game-over{
-  position:fixed;inset:0;background:rgba(0,0,0,.78);backdrop-filter:blur(10px);display:none;justify-content:center;align-items:center;z-index:1000
+.start-modal,.mode-modal,.rules-modal,.modal,.setup-modal,.game-over{
+  position:fixed;inset:0;background:rgba(0,0,0,.78);backdrop-filter:blur(10px);display:none;justify-content:center;align-items:center;z-index:9999
 }
-.modal{background:rgba(0,0,0,.42);backdrop-filter:blur(5px)}
-.modal.show,.setup-modal.show,.game-over.show{display:flex}
-.question-box{position:relative;width:min(560px,90vw);max-height:90vh;overflow-y:auto;padding:clamp(18px,4vw,32px);border-radius:25px;background:linear-gradient(145deg,rgba(20,30,60,.98),rgba(5,8,20,.98));border:1px solid rgba(0,234,255,.5);box-shadow:0 0 25px #00eaff,0 0 70px rgba(255,39,217,.3);text-align:center}
+.start-modal.show,.mode-modal.show,.rules-modal.show,.modal.show,.setup-modal.show,.game-over.show{display:flex!important}
+
+.start-box,.mode-box,.question-box,.rules-box{
+  position:relative;width:min(560px,90vw);max-height:90vh;overflow-y:auto;padding:clamp(18px,4vw,32px);border-radius:25px;background:linear-gradient(145deg,rgba(20,30,60,.98),rgba(5,8,20,.98));border:1px solid rgba(0,234,255,.5);box-shadow:0 0 25px #00eaff,0 0 70px rgba(255,39,217,.3);text-align:center
+}
 .question-close{display:none;position:absolute;top:10px;right:12px;width:34px;height:34px;border:1px solid rgba(255,255,255,.28);border-radius:50%;background:rgba(255,255,255,.06);color:white;font-family:Arial,sans-serif;font-size:25px;line-height:30px;cursor:pointer;z-index:5;transition:.2s}.question-close:hover{background:rgba(255,255,255,.14);transform:scale(1.05)}
 .question-close.show{display:block}
 .question-title{font-family:'Orbitron';color:#00eaff;letter-spacing:2px;font-size:12px;margin-bottom:18px}
@@ -156,14 +167,12 @@ body.custom-bg{background-size:cover;background-position:center;background-repea
 .check-input{margin-top:10px;width:100%;padding:11px;border:0;border-radius:10px;background:linear-gradient(90deg,#00bde0,#9a00ff);color:white;font-family:'Orbitron';font-weight:900;cursor:pointer}
 .result{min-height:22px;margin-top:12px;font-weight:900}.correct-text{color:#00ff99;text-shadow:0 0 10px #00ff99}.wrong-text{color:#ff4965;text-shadow:0 0 10px #ff4965}
 
-.game-over{z-index:2000;background:transparent;backdrop-filter:none;align-items:flex-start;padding-top:95px;pointer-events:none}
+.game-over{z-index:9999;background:transparent;backdrop-filter:none;align-items:flex-start;padding-top:95px;pointer-events:none}
 .winner-box{pointer-events:auto;text-align:center;padding:clamp(18px,3vw,28px);border-radius:20px;background:rgba(10,15,35,.96);border:1px solid #ffd000;box-shadow:0 0 12px rgba(255,208,0,.5),0 0 35px rgba(255,39,217,.25);min-width:min(390px,86vw)}
 .winner{font-family:'Orbitron';font-size:clamp(24px,4vw,44px);margin-bottom:10px;color:#ffe66d;text-shadow:0 0 8px rgba(255,208,0,.65)}.final-score{font-family:'Orbitron';font-size:18px;margin-bottom:18px}
 .restart{border:0;border-radius:12px;padding:11px 25px;background:linear-gradient(90deg,#00eaff,#ff27d9);color:white;font-family:'Orbitron';font-weight:900;letter-spacing:2px;cursor:pointer}
 
-/* MODE / DIFFICULTY */
-.mode-modal{z-index:2500;background:rgba(0,0,0,.85);backdrop-filter:blur(15px);display:flex}
-.mode-box{width:min(500px,90vw);padding:35px;text-align:center;border-radius:25px;background:linear-gradient(145deg,#101b38,#050812);border:1px solid #00eaff;box-shadow:0 0 35px rgba(0,234,255,.5)}
+/* MODE / DIFFICULTY / START */
 .mode-title{font-family:'Orbitron';font-size:clamp(22px,5vw,35px);color:#00eaff;text-shadow:0 0 15px #00eaff;margin-bottom:25px}
 .mode-buttons{display:grid;gap:12px}.mode-button{padding:15px;border-radius:12px;border:1px solid rgba(0,234,255,.4);background:rgba(0,234,255,.06);color:white;font-family:'Orbitron';font-size:22px;letter-spacing:1px;cursor:pointer;transition:.2s}
 .mode-button:hover{background:rgba(0,234,255,.17);box-shadow:0 0 20px rgba(0,234,255,.5);transform:translateY(-2px)}
@@ -171,15 +180,20 @@ body.custom-bg{background-size:cover;background-position:center;background-repea
 .difficulty-button:hover{border-color:#ff27d9;box-shadow:0 0 15px rgba(255,39,217,.4)}
 
 /* SETUP */
-.setup-modal{z-index:3000;background:rgba(0,0,0,.88);backdrop-filter:blur(12px);padding:15px}
 .setup-box{width:min(1000px,95vw);max-height:94vh;overflow-y:auto;background:linear-gradient(145deg,#111b36,#050813);border:1px solid #00eaff;border-radius:22px;padding:clamp(18px,4vw,30px);box-shadow:0 0 30px rgba(0,234,255,.5)}
 .setup-title{font-family:'Orbitron';color:#00eaff;text-align:center;font-size:clamp(16px,3vw,24px);letter-spacing:2px;margin-bottom:5px}.setup-help{text-align:center;opacity:.7;font-size:12px;margin-bottom:20px}
 .setup-grid{display:grid;gap:10px}.question-editor{display:grid;grid-template-columns:34px 1.6fr 1fr 1fr 1fr 70px 65px;gap:7px;align-items:center}
 .q-number{font-family:'Orbitron';color:#ffe66d;text-align:center;font-size:11px;text-shadow:0 0 8px #ffd000}
 .question-editor input{width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(0,234,255,.25);border-radius:8px;padding:9px;color:white;font-family:'Nunito';outline:none}
 .question-editor input:focus{border-color:#00eaff;box-shadow:0 0 8px rgba(0,234,255,.3)}
-.delete-question{border:1px solid rgba(255,50,80,.4);background:rgba(255,50,80,.1);color:#ff6278;border-radius:8px;padding:8px;cursor:pointer}
+.delete-question{border:1px solid rgba(255,50,80,.4);background:rgba(255,50,80,.1);color:#ff6278;border-radius:8px;padding:6px 4px;cursor:pointer;font-size:9px;font-family:'Orbitron';letter-spacing:.2px}
 .setup-buttons{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:18px}.setup-button{border:1px solid #00eaff;background:rgba(0,234,255,.08);color:white;border-radius:10px;padding:10px 15px;font-family:'Orbitron';font-size:9px;letter-spacing:1px;cursor:pointer}.setup-button.primary{background:linear-gradient(90deg,#00bde0,#9a00ff);border:none}
+
+/* BULK PASTE & SETTINGS */
+.bulk-paste-box{margin:15px 0;padding:12px;border:1px dashed rgba(0,234,255,.4);border-radius:12px;background:rgba(0,234,255,.03);text-align:center}
+.bulk-textarea{width:100%;height:70px;background:rgba(0,0,0,.4);border:1px solid rgba(0,234,255,.3);border-radius:8px;color:white;padding:8px;font-family:monospace;font-size:12px;margin-top:8px;resize:vertical}
+.settings-row-setup{display:flex;align-items:center;justify-content:center;gap:15px;margin-top:15px;font-size:13px}
+.settings-row-setup label{cursor:pointer;display:flex;align-items:center;gap:6px;font-family:'Orbitron';font-size:11px;letter-spacing:1px}
 
 /* TITLE / BACKGROUND SETUP */
 .game-title-setup,.background-setup,.teams-setup{margin-top:22px;padding-top:20px;border-top:1px solid rgba(255,255,255,.12)}
@@ -233,9 +247,12 @@ body.custom-bg{background-size:cover;background-position:center;background-repea
 </head>
 <body>
 <div class="game">
+  <div class="top-controls-left">
+    <button class="small-button rules-btn" onclick="openRules()">RULES</button>
+  </div>
   <div class="top-controls">
     <button class="small-button" onclick="openSetup()">⚙ TEACHER SETUP</button>
-    <button class="small-button" onclick="restartGame()">↻</button>
+    <button class="small-button restart-btn" onclick="restartGame()">↻ RESTART</button>
   </div>
 
   <div class="title" id="gameTitle">NEON REVERSI</div>
@@ -246,7 +263,7 @@ body.custom-bg{background-size:cover;background-position:center;background-repea
     <div class="player pink" id="pinkPlayer"><div class="player-name" id="pinkName">PINK PLAYER</div><div class="score" id="pinkScore">2</div></div>
   </div>
 
-  <div class="board-wrapper" id="boardWrapper">
+  <div class="board-wrapper" id="boardWrapper" style="width:500px; height:500px; resize: both; overflow: hidden; position: relative;">
     <div class="board" id="board"></div>
     <div class="resize-handle" id="resizeHandle" title="Drag to resize"></div>
   </div>
@@ -262,7 +279,15 @@ body.custom-bg{background-size:cover;background-position:center;background-repea
   <div class="final-sub">The winner's pieces are highlighted in gold on the board.</div>
 </div>
 
-<div class="mode-modal" id="modeModal">
+<div class="start-modal show" id="startModal" style="display:flex !important;">
+  <div class="start-box">
+    <div class="mode-title" id="startTitle">NEON REVERSI</div>
+    <div style="opacity:.8;margin-bottom:20px;font-size:14px;">Interactive English Battle Game</div>
+    <button class="restart" style="width:100%;font-size:18px;padding:16px;" onclick="startApp()">▶ START GAME</button>
+  </div>
+</div>
+
+<div class="mode-modal" id="modeModal" style="display:none">
   <div class="mode-box">
     <div class="mode-title" id="modeTitle">NEON REVERSI</div>
     <div style="opacity:.7;margin-bottom:15px;font-size:13px;">Choose game mode</div>
@@ -284,7 +309,21 @@ body.custom-bg{background-size:cover;background-position:center;background-repea
   </div>
 </div>
 
-<div class="modal" id="questionModal">
+<div class="rules-modal" id="rulesModal" style="display:none">
+  <div class="rules-box">
+    <button class="question-close show" onclick="closeRules()">×</button>
+    <div class="question-title">GAME RULES</div>
+    <div style="text-align:left;font-size:13.5px;line-height:1.6;margin-top:10px;">
+      <b>1. Objective:</b> Trap opponent's pieces horizontally, vertically, or diagonally between your pieces to convert them.<br><br>
+      <b>2. Questions:</b> To make a move, you must correctly answer an English question. Correct answer makes your move and flips pieces.<br><br>
+      <b>3. Penalty:</b> A wrong answer skips your turn!<br><br>
+      <b>4. Bonuses:</b> Catch glowing bonus cells (✦) for extra turns!
+    </div>
+    <button class="restart" style="margin-top:20px;" onclick="closeRules()">GOT IT</button>
+  </div>
+</div>
+
+<div class="modal" id="questionModal" style="display:none;">
   <div class="question-box">
     <button class="question-close" id="questionClose" onclick="closeQuestion()" aria-label="Close">×</button>
     <div class="question-title">ANSWER TO MAKE YOUR MOVE</div>
@@ -302,73 +341,81 @@ body.custom-bg{background-size:cover;background-position:center;background-repea
   </div>
 </div>
 
-<div class="setup-modal" id="setupModal">
+<div class="setup-modal" id="setupModal" style="display:none;">
   <div class="setup-box">
     <div class="setup-title">TEACHER SETUP</div>
-    <div class="setup-help">Click an answer to choose the correct option. If only one answer is filled, the question becomes a WRITE-IN task. Question numbers show your total question count.</div>
+    <div class="setup-help">В первом поле вариантов ответа всегда указывается <b>правильный ответ</b> (в игре варианты автоматически перемешиваются). Вы можете вставить сразу много вопросов ниже!</div>
+
+    <div class="bulk-paste-box">
+      <div style="font-family:'Orbitron';font-size:10px;color:#00eaff;">⚡ МАССОВАЯ ВСТАВКА (Ctrl+V)</div>
+      <div style="font-size:11px;opacity:.7;margin-top:2px;">Формат строки (через табуляцию или точку с запятой): Вопрос | Правильный ответ | Неправильный 1 | Неправильный 2</div>
+      <textarea class="bulk-textarea" id="bulkTextarea" placeholder="Вставьте список вопросов от ChatGPT сюда и нажмите кнопку ниже..." onpaste="handleBulkPaste(event)"></textarea>
+      <button class="setup-button primary" style="margin-top:6px;" onclick="processBulkPaste()">ЗАГРУЗИТЬ СПИСОК ВВОДА</button>
+    </div>
 
     <div class="setup-grid" id="questionEditor"></div>
 
+    <div class="settings-row-setup">
+      <label><input type="checkbox" id="randomizeQuestionsCheck"> 🔀 РАНДОМНЫЙ ПОРЯДОК ВОПРОСОВ В ИГРЕ</label>
+    </div>
+
     <div class="setup-buttons">
-      <button class="setup-button" onclick="addQuestion()">+ ADD QUESTION</button>
-      <button class="setup-button" onclick="copyIframe()">🔗 COPY IFRAME</button>
-      <button class="setup-button" onclick="saveHTML()">💾 SAVE HTML</button>
-      <button class="setup-button" onclick="saveProject()">💾 SAVE PROJECT</button>
-      <button class="setup-button" onclick="loadProject()">📂 LOAD PROJECT</button>
-      <button class="setup-button" onclick="resetQuestions()">RESET</button>
-      <button class="setup-button primary" onclick="saveQuestions()">✓ SAVE & PLAY</button>
+      <button class="setup-button" onclick="addQuestion()">+ ДОБАВИТЬ ВОПРОС</button>
+      <button class="setup-button" onclick="copyIframe()">🔗 КОПИРОВАТЬ IFRAME</button>
+      <button class="setup-button" onclick="saveHTML()">💾 СКАЧАТЬ HTML</button>
+      <button class="setup-button" onclick="saveProject()">💾 СОХРАНИТЬ ПРОЕКТ</button>
+      <button class="setup-button" onclick="loadProject()">📂 ЗАГРУЗИТЬ ПРОЕКТ</button>
+      <button class="setup-button" onclick="resetQuestions()">СБРОСИТЬ</button>
+      <button class="setup-button primary" onclick="saveQuestions()">✓ СОХРАНИТЬ И ИГРАТЬ</button>
     </div>
 
     <div class="game-title-setup">
-      <div class="setup-section-title">✦ GAME TITLE</div>
+      <div class="setup-section-title">✦ НАЗВАНИЕ ИГРЫ</div>
       <div class="title-input">
         <input id="titleInput" placeholder="NEON REVERSI">
-        <input value="ENGLISH BATTLE" id="subtitleInput" placeholder="Subtitle">
+        <input value="ENGLISH BATTLE" id="subtitleInput" placeholder="Подзаголовок">
       </div>
-      <div style="text-align:center;opacity:.55;font-size:10px;margin-top:7px;">Leave the title empty to use NEON REVERSI.</div>
     </div>
 
-    <div class="teams-setup" style="margin-top:22px;padding-top:20px;border-top:1px solid rgba(255,255,255,.12);">
-      <div class="setup-section-title">✦ TEAM NAMES</div>
+    <div class="teams-setup">
+      <div class="setup-section-title">✦ ИМЕНА КОМАНД</div>
       <div class="title-input">
         <input id="blueNameInput" placeholder="BLUE PLAYER">
         <input id="pinkNameInput" placeholder="PINK PLAYER">
       </div>
-      <div style="text-align:center;opacity:.55;font-size:10px;margin-top:7px;">Choose any names, e.g. PUMPKINS and GHOSTS.</div>
     </div>
 
     <div class="background-setup">
-      <div class="setup-section-title">🌌 CUSTOM GAME BACKGROUND</div>
+      <div class="setup-section-title">🌌 ФОН ИГРЫ</div>
       <div class="background-row">
         <div class="bg-preview" id="bgPreview"></div>
         <div class="bg-actions">
-          <label class="upload-label">UPLOAD BACKGROUND
+          <label class="upload-label">ЗАГРУЗИТЬ ФОН
             <input class="file-input" type="file" accept="image/*" onchange="uploadBackground(event)">
           </label>
-          <button class="setup-button" onclick="removeBackground()">RESET BACKGROUND</button>
+          <button class="setup-button" onclick="removeBackground()">СБРОСИТЬ ФОН</button>
         </div>
       </div>
-      <div style="text-align:center;opacity:.55;font-size:10px;margin-top:8px;">For Genially, use a reasonably small JPG/PNG/WebP image for faster loading.</div>
     </div>
 
     <div class="image-setup">
-      <div class="image-title">🖼 CUSTOM PLAYER PIECES</div>
+      <div class="image-title">🖼 ФИШКИ ИГРОКОВ</div>
       <div class="image-players">
         <div class="image-player">
           <div class="preview" id="bluePreview"></div>
           <div style="font-family:Orbitron;font-size:10px;color:#00eaff;margin-bottom:10px;">BLUE PLAYER</div>
-          <label class="upload-label">UPLOAD IMAGE
+          <label class="upload-label">ЗАГРУЗИТЬ КАРТИНКУ
             <input class="file-input" type="file" accept="image/*" onchange="uploadPiece(event,'blue')">
           </label>
-          <button class="setup-button" style="margin-top:8px" onclick="removePiece('blue')">RESET PIECE</button>
+          <button class="setup-button" style="margin-top:8px" onclick="removePiece('blue')">СБРОСИТЬ</button>
         </div>
         <div class="image-player">
           <div class="preview pink" id="pinkPreview"></div>
           <div style="font-family:Orbitron;font-size:10px;color:#ff27d9;margin-bottom:10px;">PINK PLAYER</div>
-          <label class="upload-label">UPLOAD IMAGE
+          <label class="upload-label">ЗАГРУЗИТЬ КАРТИНКУ
             <input class="file-input" type="file" accept="image/*" onchange="uploadPiece(event,'pink')">
           </label>
-          <button class="setup-button" style="margin-top:8px" onclick="removePiece('pink')">RESET PIECE</button>
+          <button class="setup-button" style="margin-top:8px" onclick="removePiece('pink')">СБРОСИТЬ</button>
         </div>
       </div>
     </div>
@@ -378,28 +425,24 @@ body.custom-bg{background-size:cover;background-position:center;background-repea
 </div>
 
 <input type="file" id="projectFile" accept=".json,application/json" style="display:none">
-<div class="iframe-copy-status" id="iframeCopyStatus">✓ IFRAME COPIED</div>
+<div class="iframe-copy-status" id="iframeCopyStatus">✓ СКОПИРОВАНО</div>
 
 <script>
 const DEFAULT_QUESTIONS=[
-{q:"She ___ to school every day.",answers:["go","goes","going"],correct:1},
-{q:"I ___ a new book yesterday.",answers:["buy","bought","buys"],correct:1},
-{q:"There ___ two cats in the garden.",answers:["is","are","am"],correct:1},
-{q:"He is ___ than his brother.",answers:["tall","taller","tallest"],correct:1},
+{q:"She ___ to school every day.",answers:["goes","go","going"],correct:0},
+{q:"I ___ a new book yesterday.",answers:["bought","buy","buys"],correct:0},
+{q:"There ___ two cats in the garden.",answers:["are","is","am"],correct:0},
+{q:"He is ___ than his brother.",answers:["taller","tall","tallest"],correct:0},
 {q:"We ___ watching TV now.",answers:["are","is","do"],correct:0},
-{q:"My sister ___ got a red bike.",answers:["have","has","is"],correct:1},
+{q:"My sister ___ got a red bike.",answers:["has","have","is"],correct:0},
 {q:"I usually ___ breakfast at 8 o'clock.",answers:["have","has","having"],correct:0},
-{q:"They ___ at home last night.",answers:["was","were","are"],correct:1},
+{q:"They ___ at home last night.",answers:["were","was","are"],correct:0},
 {q:"Can you ___ me your pencil?",answers:["give","gives","giving"],correct:0},
-{q:"This is ___ apple.",answers:["a","an","the"],correct:1},
-{q:"Tom is afraid ___ spiders.",answers:["of","at","on"],correct:0},
-{q:"She ___ swim very well.",answers:["can","cans","is can"],correct:0},
-{q:"We went ___ the cinema.",answers:["at","to","on"],correct:1},
-{q:"There isn't ___ milk.",answers:["some","any","many"],correct:1},
-{q:"What ___ you doing?",answers:["is","are","do"],correct:1}
+{q:"This is ___ apple.",answers:["an","a","the"],correct:0}
 ];
 
 let questions=window.__NEON_SAVED_CONFIG__?.questions||JSON.parse(localStorage.getItem("neonReversiQuestions"))||JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+let randomizeQuestions=window.__NEON_SAVED_CONFIG__?.randomizeQuestions ?? (localStorage.getItem("neonReversiRandomize")==="true");
 let pieceImages={
   blue:window.__NEON_SAVED_CONFIG__?.bluePiece||localStorage.getItem("neonReversiBluePiece")||null,
   pink:window.__NEON_SAVED_CONFIG__?.pinkPiece||localStorage.getItem("neonReversiPinkPiece")||null
@@ -413,6 +456,7 @@ let pinkTeamName=window.__NEON_SAVED_CONFIG__?.pinkName||localStorage.getItem("n
 const SIZE=8;
 let board=[],currentPlayer=1,gameMode=window.__NEON_SAVED_CONFIG__?.gameMode||localStorage.getItem("neonReversiGameMode")||'pvp',difficulty=window.__NEON_SAVED_CONFIG__?.difficulty||localStorage.getItem("neonReversiDifficulty")||'easy',locked=false,selectedRow=null,selectedCol=null,questionIndex=0;
 let bonusCells=[],bonusUsed=new Set(),hintActive=false,hintTimer=null,aiTimer=null,gameFinished=false;
+let activeGameQuestions=[];
 
 let audioContext=null;
 function initAudio(){if(!audioContext)audioContext=new(window.AudioContext||window.webkitAudioContext)();if(audioContext.state==='suspended')audioContext.resume()}
@@ -424,10 +468,19 @@ function soundFlip(){playTone(320,.05,'triangle',.025);setTimeout(()=>playTone(5
 
 const directions=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
 
+function prepareGameQuestions(){
+  let list=JSON.parse(JSON.stringify(questions));
+  if(randomizeQuestions){
+    list.sort(()=>Math.random()-.5);
+  }
+  activeGameQuestions=list;
+}
+
 function createBoard(){
   board=Array.from({length:SIZE},()=>Array(SIZE).fill(0));
   board[3][3]=2;board[3][4]=1;board[4][3]=1;board[4][4]=2;
   createBonusCells();gameFinished=false;
+  prepareGameQuestions();
 }
 function createBonusCells(){
   const possible=[[1,1],[1,6],[2,3],[2,5],[3,1],[3,6],[4,1],[4,6],[5,2],[5,5],[6,1],[6,6]];
@@ -475,30 +528,61 @@ function getWinnerPlayer(){
 
 function useHint(){
   if(difficulty!=='hard'||locked||gameFinished)return;
-  soundClick();hintActive=true;const button=document.getElementById("hintButton");button.classList.add("hint-active");renderBoard();
-  clearTimeout(hintTimer);hintTimer=setTimeout(()=>{hintActive=false;button.classList.remove("hint-active");renderBoard()},5000)
+  soundClick();
+  hintActive=true;
+  const button=document.getElementById("hintButton");
+  button.classList.add("hint-active");
+  renderBoard();
+  clearTimeout(hintTimer);
+  hintTimer=setTimeout(()=>{
+    hintActive=false;
+    button.classList.remove("hint-active");
+    renderBoard();
+  },5000);
 }
+
+let currentActiveQuestionObj = null;
 
 function openQuestion(){
   locked=true;wrongAnswerPending=false;document.getElementById("questionClose").classList.remove("show");
-  if(!questions.length){alert("Please add questions in Teacher Setup.");locked=false;return}
-  const question=questions[questionIndex%questions.length];questionIndex++;
-  document.getElementById("questionText").textContent=question.q;
+  const qList = activeGameQuestions.length ? activeGameQuestions : questions;
+  if(!qList.length){alert("Please add questions in Teacher Setup.");locked=false;return}
+  
+  const rawQ = qList[questionIndex%qList.length];
+  questionIndex++;
+  
+  const origAnswers = rawQ.answers || [];
+  const correctText = origAnswers[rawQ.correct ?? 0] || origAnswers[0] || "";
+  
+  let shuffledAnswers = [...origAnswers];
+  shuffledAnswers.sort(()=>Math.random()-.5);
+  const newCorrectIndex = shuffledAnswers.indexOf(correctText);
+  
+  currentActiveQuestionObj = {
+    q: rawQ.q,
+    answers: shuffledAnswers,
+    correct: newCorrectIndex >= 0 ? newCorrectIndex : 0
+  };
+
+  document.getElementById("questionText").textContent=currentActiveQuestionObj.q;
   const answers=document.getElementById("answers");answers.innerHTML="";document.getElementById("result").textContent="";
-  const filled=(question.answers||[]).filter(a=>String(a||"").trim()!=="");
+  
+  const filled=(currentActiveQuestionObj.answers||[]).filter(a=>String(a||"").trim()!=="");
   if(filled.length===1){
     const input=document.createElement("input");input.className="text-answer";input.id="textAnswer";input.placeholder="Type your answer...";
     const check=document.createElement("button");check.className="check-input";check.textContent="CHECK ANSWER";
     check.onclick=()=>checkWrittenAnswer(input.value,filled[0]);answers.append(input,check);setTimeout(()=>input.focus(),50)
   }else{
-    (question.answers||[]).filter(a=>String(a||"").trim()!=="").forEach((answer,index)=>{
+    (currentActiveQuestionObj.answers||[]).filter(a=>String(a||"").trim()!=="").forEach((answer,index)=>{
       const button=document.createElement("button");button.className="answer";button.textContent=answer;
-      button.onclick=()=>checkAnswer(index,question.correct);answers.appendChild(button)
+      button.onclick=()=>checkAnswer(index,currentActiveQuestionObj.correct);answers.appendChild(button)
     })
   }
+  document.getElementById("questionModal").style.display="flex";
   document.getElementById("questionModal").classList.add("show")
 }
 function closeQuestion(){
+  document.getElementById("questionModal").style.display="none";
   document.getElementById("questionModal").classList.remove("show");
   document.getElementById("questionClose").classList.remove("show");
   if(wrongAnswerPending){wrongAnswerPending=false;switchPlayer()}
@@ -623,73 +707,165 @@ function endGame(){
 }
 function showTemporaryMessage(message){const turn=document.getElementById("turnText");turn.textContent=message;setTimeout(updateTurn,900)}
 
-function chooseMode(mode){
-  gameMode=mode;localStorage.setItem("neonReversiGameMode",gameMode);document.getElementById("modeModal").style.display="none";document.getElementById("difficultyModal").style.display="flex"
+function startApp(){
+  const startModal = document.getElementById("startModal");
+  if(startModal) {
+    startModal.style.display="none";
+    startModal.classList.remove("show");
+  }
+  const modeModal = document.getElementById("modeModal");
+  if(modeModal) {
+    modeModal.style.display="flex";
+    modeModal.classList.add("show");
+  }
 }
-function startGame(level){difficulty=level;localStorage.setItem("neonReversiDifficulty",difficulty);document.getElementById("difficultyModal").style.display="none";restartGame()}
+function chooseMode(mode){
+  gameMode=mode;localStorage.setItem("neonReversiGameMode",gameMode);
+  const modeModal = document.getElementById("modeModal");
+  if(modeModal) {
+    modeModal.style.display="none";
+    modeModal.classList.remove("show");
+  }
+  const diffModal = document.getElementById("difficultyModal");
+  if(diffModal) {
+    diffModal.style.display="flex";
+    diffModal.classList.add("show");
+  }
+}
+function startGame(level){
+  difficulty=level;
+  localStorage.setItem("neonReversiDifficulty",difficulty);
+  const diffModal = document.getElementById("difficultyModal");
+  if(diffModal) {
+    diffModal.style.display="none";
+    diffModal.classList.remove("show");
+  }
+  restartGame();
+}
 function restartGame(){
   clearTimeout(aiTimer);aiTimer=null;
-  document.getElementById("gameOver").classList.remove("show");document.getElementById("finalPanel").classList.remove("show");
-  currentPlayer=1;questionIndex=0;locked=false;hintActive=false;gameFinished=false;wrongAnswerPending=false;document.getElementById("questionClose").classList.remove("show");clearTimeout(hintTimer);createBoard();renderBoard()
+  document.getElementById("gameOver").classList.remove("show");
+  document.getElementById("finalPanel").classList.remove("show");
+  document.getElementById("startModal").style.display="none";
+  document.getElementById("startModal").classList.remove("show");
+  document.getElementById("modeModal").style.display="none";
+  document.getElementById("modeModal").classList.remove("show");
+  document.getElementById("difficultyModal").style.display="none";
+  document.getElementById("difficultyModal").classList.remove("show");
+  currentPlayer=1;questionIndex=0;locked=false;hintActive=false;gameFinished=false;wrongAnswerPending=false;
+  document.getElementById("questionClose").classList.remove("show");
+  document.getElementById("questionModal").style.display="none";
+  clearTimeout(hintTimer);
+  createBoard();renderBoard();
 }
-function showModeSelect(){clearTimeout(aiTimer);aiTimer=null;document.getElementById("gameOver").classList.remove("show");document.getElementById("finalPanel").classList.remove("show");document.getElementById("modeModal").style.display="flex"}
+function showModeSelect(){
+  clearTimeout(aiTimer);aiTimer=null;
+  document.getElementById("gameOver").classList.remove("show");
+  document.getElementById("finalPanel").classList.remove("show");
+  const startModal = document.getElementById("startModal");
+  if(startModal) {
+    startModal.style.display="flex";
+    startModal.classList.add("show");
+  }
+}
+
+function openRules(){
+  const modal=document.getElementById("rulesModal");
+  if(modal) { modal.style.display="flex"; modal.classList.add("show"); }
+}
+function closeRules(){
+  const modal=document.getElementById("rulesModal");
+  if(modal) { modal.style.display="none"; modal.classList.remove("show"); }
+}
 
 function openSetup(){
   renderQuestionEditor();updateImagePreviews();updateBackgroundPreview();
   document.getElementById("titleInput").value=gameTitle;document.getElementById("subtitleInput").value=gameSubtitle;
   document.getElementById("blueNameInput").value=blueTeamName;document.getElementById("pinkNameInput").value=pinkTeamName;
-  document.getElementById("setupModal").classList.add("show")
+  document.getElementById("randomizeQuestionsCheck").checked=randomizeQuestions;
+  const setupModal = document.getElementById("setupModal");
+  if(setupModal) { setupModal.style.display="flex"; setupModal.classList.add("show"); }
 }
-function closeSetup(){document.getElementById("setupModal").classList.remove("show")}
+function closeSetup(){
+  const setupModal = document.getElementById("setupModal");
+  if(setupModal) { setupModal.style.display="none"; setupModal.classList.remove("show"); }
+}
 
 function renderQuestionEditor(){
   const editor=document.getElementById("questionEditor");editor.innerHTML="";
   questions.forEach((question,index)=>{
     const row=document.createElement("div");row.className="question-editor";
     const num=document.createElement("div");num.className="q-number";num.textContent=`${index+1}.`;
-    const q=createInput(question.q,"question",index),a1=createInput(question.answers?.[0]||"","answer0",index),a2=createInput(question.answers?.[1]||"","answer1",index),a3=createInput(question.answers?.[2]||"","answer2",index);
+    const q=createInput(question.q,"question",index);
+    const a1=createInput(question.answers?.[0]||"","answer0",index);
+    const a2=createInput(question.answers?.[1]||"","answer1",index);
+    const a3=createInput(question.answers?.[2]||"","answer2",index);
+    
     const correctWrap=document.createElement("div");correctWrap.style.cssText="display:flex;gap:3px;align-items:center;justify-content:center";
-    const correctHidden=document.createElement("input");correctHidden.type="hidden";correctHidden.value=String((question.correct??0)+1);correctHidden.dataset.type="correct";correctHidden.dataset.index=index;
-    [a1,a2,a3].forEach((inp,i)=>{
-      inp.addEventListener("click",()=>{if(inp.value.trim())selectCorrectAnswer(row,i+1)});
-      inp.addEventListener("input",()=>syncCorrectState(row))
-    });
-    const correctBadge=document.createElement("div");correctBadge.className="q-number";correctBadge.style.fontSize="9px";correctBadge.textContent=`✓ ${Number(question.correct??0)+1}`;
-    correctWrap.append(correctHidden,correctBadge);
-    const del=document.createElement("button");del.className="delete-question";del.textContent="DELETE";del.onclick=()=>{questions.splice(index,1);renderQuestionEditor()};
-    row.append(num,q,a1,a2,a3,correctWrap,del);editor.appendChild(row);updateCorrectVisual(row)
+    const correctBadge=document.createElement("div");correctBadge.className="q-number";correctBadge.style.fontSize="9px";correctBadge.style.color="#00ff99";correctBadge.textContent="✓ 1-й (верный)";
+    correctWrap.appendChild(correctBadge);
+
+    const del=document.createElement("button");del.className="delete-question";del.textContent="УДАЛИТЬ";del.onclick=()=>{questions.splice(index,1);renderQuestionEditor()};
+    row.append(num,q,a1,a2,a3,correctWrap,del);editor.appendChild(row);
   })
 }
-function selectCorrectAnswer(row,number){
-  const hidden=row.querySelector('input[data-type="correct"]');if(hidden)hidden.value=String(number);updateCorrectVisual(row)
-}
-function syncCorrectState(row){
-  const inputs=row.querySelectorAll('input[data-type^="answer"]');const filled=[...inputs].map((x,i)=>x.value.trim()?i+1:null).filter(Boolean);
-  const hidden=row.querySelector('input[data-type="correct"]');let current=Number(hidden?.value||1);
-  if(!filled.includes(current)&&filled.length)current=filled[0];if(hidden)hidden.value=String(current);updateCorrectVisual(row)
-}
-function updateCorrectVisual(row){
-  const inputs=row.querySelectorAll('input[data-type^="answer"]');const hidden=row.querySelector('input[data-type="correct"]');const correct=Number(hidden?.value||1);
-  inputs.forEach((inp,i)=>{inp.style.boxShadow=(i+1===correct&&inp.value.trim())?"0 0 0 2px rgba(0,255,153,.65),0 0 10px rgba(0,255,153,.35)":"";inp.style.borderColor=(i+1===correct&&inp.value.trim())?"#00ff99":""});
-  const badge=row.querySelector(".q-number");const badges=row.querySelectorAll(".q-number");if(badges.length>1)badges[1].textContent=`✓ ${correct}`
-}
+
 function createInput(value,type,index){const input=document.createElement("input");input.value=value??"";input.dataset.type=type;input.dataset.index=index;return input}
-function addQuestion(){questions.push({q:"New question",answers:["Answer A","Answer B","Answer C"],correct:0});renderQuestionEditor()}
+function addQuestion(){questions.push({q:"New question",answers:["Correct answer","Option 2","Option 3"],correct:0});renderQuestionEditor()}
+
+function handleBulkPaste(e){
+  setTimeout(processBulkPaste, 100);
+}
+
+function processBulkPaste(){
+  const text=document.getElementById("bulkTextarea").value.trim();
+  if(!text) return;
+  const lines=text.split(/\r?\n/);
+  let addedCount=0;
+  lines.forEach(line=>{
+    if(!line.trim())return;
+    let parts=line.split(/[\t;|]/).map(p=>p.trim()).filter(Boolean);
+    if(parts.length>=2){
+      let q=parts[0];
+      let correct=parts[1];
+      let others=parts.slice(2);
+      while(others.length<2) others.push("Option " + (others.length+1));
+      questions.push({
+        q: q,
+        answers: [correct, others[0], others[1]],
+        correct: 0
+      });
+      addedCount++;
+    }
+  });
+  if(addedCount>0){
+    document.getElementById("bulkTextarea").value="";
+    renderQuestionEditor();
+    alert(`Successfully added questions: ${addedCount}!`);
+  } else {
+    alert("Could not parse format. Use: Question | Correct Answer | Wrong 1 | Wrong 2");
+  }
+}
 
 function collectQuestionsFromEditor(){
   const rows=document.querySelectorAll(".question-editor"),newQuestions=[];
   rows.forEach(row=>{
     const q=row.querySelector('input[data-type="question"]').value.trim();
     const ans=[0,1,2].map(i=>row.querySelector(`input[data-type="answer${i}"]`).value.trim());
-    const filled=ans.filter(Boolean);let correct=Number(row.querySelector('input[data-type="correct"]').value)-1;
-    if(q&&filled.length){if(correct<0||correct>2||!ans[correct])correct=ans.findIndex(Boolean);newQuestions.push({q,answers:ans,correct})}
+    const filled=ans.filter(Boolean);
+    if(q&&filled.length){
+      newQuestions.push({q,answers:[ans[0]||"Answer",ans[1]||"",ans[2]||""],correct:0})
+    }
   });return newQuestions
 }
 function saveQuestions(){
   questions=collectQuestionsFromEditor();localStorage.setItem("neonReversiQuestions",JSON.stringify(questions));
+  randomizeQuestions=document.getElementById("randomizeQuestionsCheck").checked;
+  localStorage.setItem("neonReversiRandomize",String(randomizeQuestions));
+
   const title=document.getElementById("titleInput").value.trim()||"NEON REVERSI",subtitle=document.getElementById("subtitleInput").value.trim()||"ENGLISH BATTLE";
   gameTitle=title;gameSubtitle=subtitle;blueTeamName=document.getElementById("blueNameInput").value.trim()||"BLUE PLAYER";pinkTeamName=document.getElementById("pinkNameInput").value.trim()||"PINK PLAYER";localStorage.setItem("neonReversiTitle",gameTitle);localStorage.setItem("neonReversiSubtitle",gameSubtitle);localStorage.setItem("neonReversiBlueName",blueTeamName);localStorage.setItem("neonReversiPinkName",pinkTeamName);applyTitle();applyTeamNames();
-  closeSetup();questionIndex=0
+  closeSetup();questionIndex=0;restartGame();
 }
 function resetQuestions(){questions=JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));renderQuestionEditor()}
 
@@ -699,6 +875,10 @@ async function copyIframe(){
   const setup=root.querySelector("#setupModal");if(setup)setup.remove();
   const teacherButton=root.querySelector('.top-controls .small-button[onclick="openSetup()"]');if(teacherButton)teacherButton.remove();
   const status=root.querySelector("#iframeCopyStatus");if(status)status.remove();
+  
+  const startModal = root.querySelector("#startModal");
+  if(startModal) startModal.classList.add("show");
+
   const script=[...root.querySelectorAll("script")].find(s=>s.textContent.includes("const DEFAULT_QUESTIONS"));
   if(script){
     script.textContent=script.textContent.replace(/^window\.__NEON_SAVED_CONFIG__=[\s\S]*?;\n?/m,"");
@@ -706,13 +886,13 @@ async function copyIframe(){
   }
   const html='<!DOCTYPE html>\n'+root.outerHTML;
   const escaped=html.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  const iframe=`<iframe srcdoc="${escaped}" width="100%" height="800" style="border:0;border-radius:12px;overflow:hidden;" allow="autoplay" allowfullscreen></iframe>`;
+  const iframe=`<iframe srcdoc="${escaped}" width="100%" height="800" style="border:0;overflow:hidden;" allow="autoplay" allowfullscreen></iframe>`;
   try{
     await navigator.clipboard.writeText(iframe);
     showIframeCopyStatus('✓ IFRAME COPIED');
   }catch(err){
     const ta=document.createElement('textarea');ta.value=iframe;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
-    try{document.execCommand('copy');showIframeCopyStatus('✓ IFRAME COPIED')}catch(e){alert('Copy failed. Please copy this iframe manually:\n\n'+iframe)}
+    try{document.execCommand('copy');showIframeCopyStatus('✓ IFRAME COPIED')}catch(e){alert('Copy failed:\n\n'+iframe)}
     ta.remove();
   }
 }
@@ -726,16 +906,18 @@ function getProjectConfig(){
   const subtitle=(document.getElementById("subtitleInput")?.value.trim()||gameSubtitle||"ENGLISH BATTLE");
   const blueName=(document.getElementById("blueNameInput")?.value.trim()||blueTeamName||"BLUE PLAYER");
   const pinkName=(document.getElementById("pinkNameInput")?.value.trim()||pinkTeamName||"PINK PLAYER");
-  const size=Number.parseFloat(document.getElementById("boardWrapper")?.getBoundingClientRect().width||localStorage.getItem("neonReversiBoardSize")||"");
+  const rand=document.getElementById("randomizeQuestionsCheck")?.checked ?? randomizeQuestions;
+  const size=Number.parseFloat(document.getElementById("boardWrapper")?.getBoundingClientRect().width||localStorage.getItem("neonReversiBoardSize")||"500");
   return {
-    version:1,
+    version:11,
     questions:savedQuestions,
+    randomizeQuestions:rand,
     bluePiece:pieceImages.blue||null,
     pinkPiece:pieceImages.pink||null,
     background:customBackground||null,
     title,subtitle,
     blueName,pinkName,
-    boardSize:Number.isFinite(size)?Math.round(size):null,
+    boardSize:Number.isFinite(size)?Math.round(size):500,
     gameMode:gameMode==='ai'?'ai':'pvp',
     difficulty:difficulty==='hard'?'hard':'easy'
   };
@@ -756,9 +938,8 @@ document.getElementById("projectFile").addEventListener("change",function(){
     try{
       const data=JSON.parse(e.target.result);
       if(!data||typeof data!=="object"||!Array.isArray(data.questions))throw new Error();
-      const valid=data.questions.every(item=>item&&item.q&&Array.isArray(item.answers)&&item.answers.length>=1&&item.answers.length<=3&&item.answers.some(x=>String(x||"").trim())&&typeof item.correct==="number");
-      if(!valid)throw new Error();
-      questions=data.questions.map(item=>({q:String(item.q),answers:[String(item.answers[0]||""),String(item.answers[1]||""),String(item.answers[2]||"")],correct:Math.max(0,Math.min(2,Number(item.correct)||0))}));
+      questions=data.questions.map(item=>({q:String(item.q||""),answers:[String(item.answers?.[0]||""),String(item.answers?.[1]||""),String(item.answers?.[2]||"")],correct:0}));
+      randomizeQuestions=!!data.randomizeQuestions;
       pieceImages={blue:data.bluePiece||null,pink:data.pinkPiece||null};
       customBackground=data.background||null;
       gameTitle=String(data.title||"NEON REVERSI");
@@ -770,6 +951,7 @@ document.getElementById("projectFile").addEventListener("change",function(){
       if(Number.isFinite(Number(data.boardSize))){localStorage.setItem("neonReversiBoardSize",String(Number(data.boardSize)))}
       else localStorage.removeItem("neonReversiBoardSize");
       localStorage.setItem("neonReversiQuestions",JSON.stringify(questions));
+      localStorage.setItem("neonReversiRandomize",String(randomizeQuestions));
       localStorage.setItem("neonReversiBluePiece",pieceImages.blue||"");
       localStorage.setItem("neonReversiPinkPiece",pieceImages.pink||"");
       localStorage.setItem("neonReversiBackground",customBackground||"");
@@ -779,17 +961,22 @@ document.getElementById("projectFile").addEventListener("change",function(){
       localStorage.setItem("neonReversiPinkName",pinkTeamName);
       localStorage.setItem("neonReversiGameMode",gameMode);
       localStorage.setItem("neonReversiDifficulty",difficulty);
-      document.getElementById("modeModal").style.display="none";
-      document.getElementById("difficultyModal").style.display="none";
+      const startModal = document.getElementById("startModal");
+      if(startModal) { startModal.style.display="none"; startModal.classList.remove("show"); }
+      const modeModal = document.getElementById("modeModal");
+      if(modeModal) { modeModal.style.display="none"; modeModal.classList.remove("show"); }
+      const diffModal = document.getElementById("difficultyModal");
+      if(diffModal) { diffModal.style.display="none"; diffModal.classList.remove("show"); }
       applyTitle();applyTeamNames();applyBackground();updateImagePreviews();updateBackgroundPreview();
       renderQuestionEditor();
       const size=Number(data.boardSize);
       if(Number.isFinite(size)&&typeof window.__applyBoardSize==='function')window.__applyBoardSize(size);
       closeSetup();questionIndex=0;restartGame();
       showIframeCopyStatus('✓ PROJECT LOADED');
-    }catch(err){alert("Could not load this project. Please choose a Neon Reversi project JSON file.")}
+    }catch(err){alert("Could not load project.")}
   };reader.readAsText(file)
 });
+
 function saveHTML(){
   const config=getProjectConfig();
   const root=document.documentElement.cloneNode(true);
@@ -797,6 +984,10 @@ function saveHTML(){
   const teacherButton=root.querySelector('.top-controls .small-button[onclick="openSetup()"]');if(teacherButton)teacherButton.remove();
   const projectFile=root.querySelector("#projectFile");if(projectFile)projectFile.remove();
   const status=root.querySelector("#iframeCopyStatus");if(status)status.remove();
+  
+  const startModal = root.querySelector("#startModal");
+  if(startModal) startModal.classList.add("show");
+
   const script=[...root.querySelectorAll("script")].find(s=>s.textContent.includes("const DEFAULT_QUESTIONS"));
   if(script){
     script.textContent=script.textContent.replace(/^window\.__NEON_SAVED_CONFIG__=[\s\S]*?;\n?/m,"");
@@ -812,7 +1003,7 @@ function showIframeCopyStatus(text){
 }
 
 function uploadPiece(event,color){
-  const file=event.target.files[0];if(!file)return;if(file.size>3*1024*1024){alert("Please use an image smaller than 3 MB.");return}
+  const file=event.target.files[0];if(!file)return;if(file.size>3*1024*1024){alert("Image must be smaller than 3 MB.");return}
   const reader=new FileReader();reader.onload=e=>{pieceImages[color]=e.target.result;localStorage.setItem(color==='blue'?"neonReversiBluePiece":"neonReversiPinkPiece",pieceImages[color]);updateImagePreviews();renderBoard()};reader.readAsDataURL(file)
 }
 function removePiece(color){pieceImages[color]=null;localStorage.removeItem(color==='blue'?"neonReversiBluePiece":"neonReversiPinkPiece");updateImagePreviews();renderBoard()}
@@ -824,57 +1015,21 @@ function updateImagePreviews(){
 /* BACKGROUND */
 function uploadBackground(event){
   const file=event.target.files[0];if(!file)return;
-  if(file.size>5*1024*1024){alert("Please use a background image smaller than 5 MB.");return}
+  if(file.size>5*1024*1024){alert("Background must be smaller than 5 MB.");return}
   const reader=new FileReader();reader.onload=e=>{customBackground=e.target.result;localStorage.setItem("neonReversiBackground",customBackground);applyBackground();updateBackgroundPreview()};reader.readAsDataURL(file)
 }
 function removeBackground(){customBackground=null;localStorage.removeItem("neonReversiBackground");applyBackground();updateBackgroundPreview()}
 function applyBackground(){
-  if(customBackground){document.body.classList.add("custom-bg");document.body.style.backgroundImage=`url("${customBackground}")`}
-  else{document.body.classList.remove("custom-bg");document.body.style.backgroundImage=""}
+  if(customBackground){document.body.classList.add("custom-bg");document.body.style.backgroundImage=`url("${customBackground}")`
+  }else{document.body.classList.remove("custom-bg");document.body.style.backgroundImage=""}
 }
 function updateBackgroundPreview(){const p=document.getElementById("bgPreview");if(p)p.style.backgroundImage=customBackground?`url("${customBackground}")`:""}
-function applyTitle(){document.getElementById("gameTitle").textContent=gameTitle||"NEON REVERSI";document.querySelector(".subtitle").textContent=gameSubtitle||"ENGLISH BATTLE";document.getElementById("modeTitle").textContent=gameTitle||"NEON REVERSI"}
+function applyTitle(){document.getElementById("gameTitle").textContent=gameTitle||"NEON REVERSI";document.querySelector(".subtitle").textContent=gameSubtitle||"ENGLISH BATTLE";document.getElementById("modeTitle").textContent=gameTitle||"NEON REVERSI";document.getElementById("startTitle").textContent=gameTitle||"NEON REVERSI"}
 function applyTeamNames(){document.getElementById("blueName").textContent=blueTeamName||"BLUE PLAYER";document.getElementById("pinkName").textContent=pinkTeamName||"PINK PLAYER";updateTurn()}
 
-/* RESIZABLE BOARD */
-(function setupResize(){
-  const wrapper=document.getElementById("boardWrapper"),handle=document.getElementById("resizeHandle");
-  let resizing=false,startX=0,startY=0,startSize=0;
-  function limits(){
-    const mobile=window.innerWidth<600;
-    return {
-      max:Math.min(window.innerWidth*(mobile?.94:.92),window.innerHeight-(mobile?145:155),760),
-      min:mobile?Math.min(240,window.innerWidth*.94):260
-    };
-  }
-  function applySize(size,save=false){
-    const {min,max}=limits();
-    size=Math.max(min,Math.min(max,size));
-    wrapper.style.setProperty("--board-size",size+"px");
-    wrapper.style.width=size+"px";wrapper.style.height=size+"px";
-    if(save)localStorage.setItem("neonReversiBoardSize",size);
-  }
-  function start(e){
-    if(window.innerWidth<650&&e.pointerType==="touch")return;
-    e.preventDefault();resizing=true;startX=e.clientX;startY=e.clientY;startSize=wrapper.getBoundingClientRect().width;
-    handle.setPointerCapture?.(e.pointerId);document.body.style.cursor="nwse-resize";document.body.style.userSelect="none";
-  }
-  function move(e){
-    if(!resizing)return;
-    const delta=Math.max(e.clientX-startX,e.clientY-startY);applySize(startSize+delta);
-  }
-  function end(){
-    if(!resizing)return;resizing=false;document.body.style.cursor="";document.body.style.userSelect="";localStorage.setItem("neonReversiBoardSize",wrapper.getBoundingClientRect().width);
-  }
-  handle.addEventListener("pointerdown",start);window.addEventListener("pointermove",move);window.addEventListener("pointerup",end);window.addEventListener("pointercancel",end);
-  const saved=parseFloat(window.__NEON_SAVED_CONFIG__?.boardSize||localStorage.getItem("neonReversiBoardSize"));
-  if(saved)applySize(saved);
-  else applySize(wrapper.getBoundingClientRect().width||500);
-  window.addEventListener("resize",()=>{applySize(wrapper.getBoundingClientRect().width||500)});
-  window.__applyBoardSize=(size)=>applySize(size,true);
-})();
-
-applyTitle();applyBackground();applyTeamNames();createBoard();renderBoard();updateImagePreviews();
+applyTitle();applyBackground();applyTeamNames();updateImagePreviews();
+createBoard();
+renderBoard();
 </script>
 </body>
 </html>
